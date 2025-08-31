@@ -1,6 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
-import { clerkClient } from '@clerk/nextjs/server';
 
 // Define protected routes that require authentication
 const isProtectedRoute = createRouteMatcher([
@@ -14,16 +13,19 @@ const isProtectedRoute = createRouteMatcher([
 // Define dashboard routes that require email authorization
 const isDashboardRoute = createRouteMatcher(['/dashboard(.*)']);
 
-// Authorized email addresses for dashboard access
-const AUTHORIZED_EMAILS = process.env.AUTHORIZED_MAILS ? process.env.AUTHORIZED_MAILS.split(',').map(email => email.toLowerCase().trim()) : [];
+// Define API routes that require email authorization
+const isRestrictedAPIRoute = createRouteMatcher(['/api/generateThumbnails', '/api/savedThumbnails']);
 
-console.log(AUTHORIZED_EMAILS);
+// Authorized email addresses for dashboard access
+const AUTHORIZED_EMAILS = process.env.AUTHORIZED_MAILS ? 
+  process.env.AUTHORIZED_MAILS.split(',').map(email => email.toLowerCase().trim()) : 
+  ['tejudherange2182@gmail.com', 'tejasdherange0099@gmail.com'];
 
 export default clerkMiddleware(async (auth, req) => {
   // Check if this is a protected route
   if (isProtectedRoute(req)) {
     const session = await auth();
-
+    
     // If user is not authenticated, redirect to sign-in
     if (!session.userId) {
       const signInUrl = new URL('/sign-in', req.url);
@@ -31,17 +33,21 @@ export default clerkMiddleware(async (auth, req) => {
       return NextResponse.redirect(signInUrl);
     }
 
-    // Additional check for dashboard routes - email authorization
-    if (isDashboardRoute(req)) {
+    // Additional check for dashboard routes AND restricted API routes
+    if (isDashboardRoute(req) || isRestrictedAPIRoute(req)) {
       try {
-        // Get user information including email from Clerk
+        // Import clerkClient dynamically to avoid edge runtime issues
+        const { clerkClient } = await import('@clerk/nextjs/server');
         const client = await clerkClient();
         const user = await client.users.getUser(session.userId);
 
         if (!user) {
-          // If we can't get user info, redirect to sign-in
-          const signInUrl = new URL('/sign-in', req.url);
-          return NextResponse.redirect(signInUrl);
+          if (isDashboardRoute(req)) {
+            const signInUrl = new URL('/sign-in', req.url);
+            return NextResponse.redirect(signInUrl);
+          } else {
+            return NextResponse.json({ error: "User not found" }, { status: 401 });
+          }
         }
 
         // Get the primary email address
@@ -49,19 +55,29 @@ export default clerkMiddleware(async (auth, req) => {
 
         // Check if user email is in the authorized list
         if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
-          // Redirect unauthorized users to a "not authorized" page
-          const unauthorizedUrl = new URL('/unauthorized', req.url);
-          return NextResponse.redirect(unauthorizedUrl);
+          if (isDashboardRoute(req)) {
+            const unauthorizedUrl = new URL('/unauthorized', req.url);
+            return NextResponse.redirect(unauthorizedUrl);
+          } else {
+            return NextResponse.json({ 
+              error: "Access restricted to authorized users only" 
+            }, { status: 403 });
+          }
         }
       } catch (error) {
         console.error('Error checking user authorization:', error);
-        // On error, redirect to sign-in for safety
-        const signInUrl = new URL('/sign-in', req.url);
-        return NextResponse.redirect(signInUrl);
+        if (isDashboardRoute(req)) {
+          const signInUrl = new URL('/sign-in', req.url);
+          return NextResponse.redirect(signInUrl);
+        } else {
+          return NextResponse.json({ 
+            error: "Authorization check failed" 
+          }, { status: 500 });
+        }
       }
     }
   }
-
+  
   return NextResponse.next();
 });
 

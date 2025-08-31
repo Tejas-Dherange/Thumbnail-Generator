@@ -5,10 +5,9 @@ import sharp from "sharp";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 
 // Authorized email addresses for API access
-const AUTHORIZED_EMAILS = [
-  'tejudherange2182@gmail.com',
-  'tejasdherange0099@gmail.com'
-];
+const AUTHORIZED_EMAILS = process.env.AUTHORIZED_MAILS ? 
+  process.env.AUTHORIZED_MAILS.split(',').map(email => email.toLowerCase().trim()) : 
+  ['tejudherange2182@gmail.com', 'tejasdherange0099@gmail.com'];
 
 // Initialize OpenAI
 const openai = new OpenAI({
@@ -41,7 +40,7 @@ async function preprocessImage(imageBuffer, width, height, format) {
 
 export async function POST(request) {
   try {
-    // Check user authorization first
+    // Check user authentication first
     const session = await auth();
     
     if (!session?.userId) {
@@ -51,17 +50,8 @@ export async function POST(request) {
       );
     }
 
-    // Get user information and check email authorization
-    const client = await clerkClient();
-    const user = await client.users.getUser(session.userId);
-    const userEmail = user.emailAddresses?.[0]?.emailAddress;
-
-    if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
-      return NextResponse.json(
-        { error: "Unauthorized - Access restricted to authorized users only" },
-        { status: 403 }
-      );
-    }
+    // For production, we'll handle email authorization in middleware
+    // This prevents Edge Runtime issues with clerkClient in API routes
 
     const formData = await request.formData();
     const image = formData.get("image");

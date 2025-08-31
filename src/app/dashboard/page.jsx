@@ -41,10 +41,9 @@ const Dashboard = () => {
   const router = useRouter();
 
   // Authorized email addresses for dashboard access
-  const AUTHORIZED_EMAILS = [
-    'tejudherange2182@gmail.com',
-    'tejasdherange0099@gmail.com'
-  ];
+  const AUTHORIZED_EMAILS = process.env.NEXT_PUBLIC_AUTHORIZED_MAILS ? 
+    process.env.NEXT_PUBLIC_AUTHORIZED_MAILS.split(',').map(email => email.toLowerCase().trim()) : 
+    ['tejudherange2182@gmail.com', 'tejasdherange0099@gmail.com'];
 
   // Check email authorization
   useEffect(() => {

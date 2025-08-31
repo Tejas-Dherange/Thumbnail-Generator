@@ -33,9 +33,51 @@ import { useUser } from "@clerk/nextjs";
 import JSZip from "jszip";
 import Link from "next/link";
 import { checkPlanLimits, getCurrentUsage, PLAN_LIMITS } from "@/lib/subscription";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 const Dashboard = () => {
-  const { user } = useUser();
+  const { user, isLoaded } = useUser();
+  const router = useRouter();
+
+  // Authorized email addresses for dashboard access
+  const AUTHORIZED_EMAILS = [
+    'tejudherange2182@gmail.com',
+    'tejasdherange0099@gmail.com'
+  ];
+
+  // Check email authorization
+  useEffect(() => {
+    if (isLoaded && user) {
+      const userEmail = user.emailAddresses?.[0]?.emailAddress;
+      
+      if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
+        // Redirect unauthorized users
+        router.push('/unauthorized');
+        return;
+      }
+    }
+  }, [isLoaded, user, router]);
+
+  // Don't render dashboard content until user is loaded and authorized
+  if (!isLoaded) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-purple-400" />
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Additional check - if user exists but email is not authorized
+  if (user) {
+    const userEmail = user.emailAddresses?.[0]?.emailAddress;
+    if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
+      return null; // Will redirect via useEffect
+    }
+  }
   const [uploadedImage, setUploadedImage] = useState(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState(null);
   const [text, setText] = useState("");

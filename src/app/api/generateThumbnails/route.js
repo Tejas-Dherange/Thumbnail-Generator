@@ -42,12 +42,27 @@ async function preprocessImage(imageBuffer, width, height, format) {
 }
 
 export async function POST(request) {
+  console.log('=== API Route Start ===');
+  console.log('Method:', request.method);
+  console.log('URL:', request.url);
+  console.log('Headers:', Object.fromEntries(request.headers.entries()));
+  
+  // Immediate response check - if this works, the route is being reached
+  if (request.url.includes('test-route')) {
+    return NextResponse.json({
+      message: "Route is working",
+      timestamp: new Date().toISOString(),
+      method: request.method
+    });
+  }
+  
   try {
     console.log('API route hit - POST method');
     console.log('Environment check:', {
       hasGeminiKey: !!process.env.GEMINI_API_KEY,
       hasOpenAIKey: !!process.env.OPENAI_API_KEY,
-      hasAuthorizedMails: !!process.env.AUTHORIZED_MAILS
+      hasAuthorizedMails: !!process.env.AUTHORIZED_MAILS,
+      nodeEnv: process.env.NODE_ENV
     });
     
     // Check user authentication first
@@ -296,13 +311,25 @@ export async function POST(request) {
     });
   } catch (error) {
     console.error("Error in thumbnail generation:", error);
+    console.error("Error stack:", error.stack);
+    console.error("Error details:", {
+      message: error.message,
+      name: error.name,
+      cause: error.cause
+    });
+    
     return NextResponse.json(
       {
         success: false,
         error: "Failed to generate thumbnails",
-        details: error.message,
+        details: process.env.NODE_ENV === 'development' ? error.message : 'Server error',
       },
-      { status: 500 }
+      { 
+        status: 500,
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      }
     );
   }
 }
@@ -460,33 +487,71 @@ async function generateSingleThumbnail(
 
 // Handle other HTTP methods
 export async function GET(request) {
+  console.log('GET request received at /api/generateThumbnails');
+  console.log('Request URL:', request.url);
+  console.log('Request method:', request.method);
+  
   return NextResponse.json(
-    { error: "Method not allowed. Use POST to generate thumbnails." },
-    { status: 405 }
+    { 
+      error: "Method not allowed. Use POST to generate thumbnails.",
+      method: request.method,
+      allowedMethods: ['POST', 'OPTIONS']
+    },
+    { 
+      status: 405,
+      headers: {
+        'Allow': 'POST, OPTIONS',
+        'Content-Type': 'application/json',
+      }
+    }
   );
 }
 
 export async function OPTIONS(request) {
+  console.log('OPTIONS request received at /api/generateThumbnails');
   return new NextResponse(null, {
     status: 200,
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Content-Type': 'application/json',
     },
   });
 }
 
 export async function PUT(request) {
+  console.log('PUT request received at /api/generateThumbnails');
   return NextResponse.json(
-    { error: "Method not allowed. Use POST to generate thumbnails." },
-    { status: 405 }
+    { 
+      error: "Method not allowed. Use POST to generate thumbnails.",
+      method: request.method,
+      allowedMethods: ['POST', 'OPTIONS']
+    },
+    { 
+      status: 405,
+      headers: {
+        'Allow': 'POST, OPTIONS',
+        'Content-Type': 'application/json',
+      }
+    }
   );
 }
 
 export async function DELETE(request) {
+  console.log('DELETE request received at /api/generateThumbnails');
   return NextResponse.json(
-    { error: "Method not allowed. Use POST to generate thumbnails." },
-    { status: 405 }
+    { 
+      error: "Method not allowed. Use POST to generate thumbnails.",
+      method: request.method,
+      allowedMethods: ['POST', 'OPTIONS']
+    },
+    { 
+      status: 405,
+      headers: {
+        'Allow': 'POST, OPTIONS',
+        'Content-Type': 'application/json',
+      }
+    }
   );
 }

@@ -1,233 +1,357 @@
 import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 
 // Initialize OpenAI
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+// Preprocess image for specific aspect ratio
+async function preprocessImage(imageBuffer, width, height, format) {
+  try {
+    // Get original image metadata
+    const metadata = await sharp(imageBuffer).metadata();
+    console.log(`Original image dimensions: ${metadata.width}x${metadata.height} (aspect ratio: ${(metadata.width/metadata.height).toFixed(2)})`);
+    
+    // Resize and crop image to specified dimensions
+    const processedBuffer = await sharp(imageBuffer)
+      .resize(width, height, {
+        fit: 'cover', // This will crop to fit the exact dimensions
+        position: 'center'
+      })
+      .jpeg({ quality: 95 })
+      .toBuffer();
+    
+    console.log(`Processed image to ${width}x${height} (${format} format)`);
+    return processedBuffer;
+  } catch (error) {
+    console.error('Error preprocessing image:', error);
+    return imageBuffer; // Return original if processing fails
+  }
+}
+
 export async function POST(request) {
   try {
     const formData = await request.formData();
-    const image = formData.get('image');
-    const text = formData.get('text');
-    const customPrompt = formData.get('prompt');
-    const style = formData.get('style') || 'enhanced';
-    const generateBothFormats = formData.get('generateBothFormats') === 'true';
-    const videoType = formData.get('videoType');
-    const mood = formData.get('mood');
-    const targetAudience = formData.get('targetAudience');
-    const callToAction = formData.get('callToAction');
-    const colorScheme = formData.get('colorScheme');
-    const textPlacement = formData.get('textPlacement');
-    
+    const image = formData.get("image");
+    const text = formData.get("text");
+    const customPrompt = formData.get("prompt");
+    const style = formData.get("style") || "enhanced";
+    const selectedFormats = JSON.parse(formData.get("selectedFormats") || '["youtube"]');
+    const variantCount = parseInt(formData.get("variantCount") || "2");
+    const videoType = formData.get("videoType");
+    const mood = formData.get("mood");
+    const targetAudience = formData.get("targetAudience");
+    const callToAction = formData.get("callToAction");
+    const colorScheme = formData.get("colorScheme");
+    const textPlacement = formData.get("textPlacement");
+
     // Enhanced validation
     if (!image && !text && !customPrompt) {
       return NextResponse.json(
-        { error: 'Either image, text, or custom prompt is required' },
+        { error: "Either image, text, or custom prompt is required" },
+        { status: 400 }
+      );
+    }
+
+    if (selectedFormats.length === 0) {
+      return NextResponse.json(
+        { error: "At least one format must be selected" },
         { status: 400 }
       );
     }
 
     const ai = new GoogleGenAI(process.env.GEMINI_API_KEY);
-    
-    let base64Image = null;
+
+    let base64ImageHorizontal = null;
+    let base64ImageVertical = null;
     let mimeType = null;
 
-    // Process uploaded image
+    // Process uploaded image for selected formats if image is provided
     if (image) {
       const imageBuffer = await image.arrayBuffer();
-      base64Image = Buffer.from(imageBuffer).toString("base64");
-      mimeType = image.type;
+      
+      // Preprocess image for horizontal format (16:9 - 1920x1080) if YouTube is selected
+      if (selectedFormats.includes("youtube")) {
+        const processedBufferHorizontal = await preprocessImage(Buffer.from(imageBuffer), 1920, 1080, "horizontal");
+        base64ImageHorizontal = processedBufferHorizontal.toString("base64");
+      }
+      
+      // Preprocess image for vertical format (9:16 - 1080x1920) if Shorts is selected
+      if (selectedFormats.includes("shorts")) {
+        const processedBufferVertical = await preprocessImage(Buffer.from(imageBuffer), 1080, 1920, "vertical");
+        base64ImageVertical = processedBufferVertical.toString("base64");
+      }
+      
+      mimeType = "image/jpeg"; // After processing, it's always JPEG
     }
 
     let enhancedPrompts = [];
     let finalPrompts = [];
 
-    // If custom prompt is provided, use it directly without enhancement
-    if (customPrompt && customPrompt.trim()) {
-      const customPromptText = customPrompt.trim();
-      finalPrompts = generateBothFormats 
-        ? [customPromptText, customPromptText] 
-        : [customPromptText];
-    } else {
-      // Use OpenAI to enhance prompts based on questionnaire responses
-      try {
-        const baseContext = text || 'Image enhancement for thumbnail';
+    // Always use OpenAI to enhance custom prompts only
+    try {
+      // Only enhance if there's a custom prompt
+      if (customPrompt && customPrompt.trim()) {
+        const customPromptText = customPrompt.trim();
         
-        // Create context for OpenAI enhancement
-        const enhancementContext = {
-          content: baseContext,
-          videoType: videoType || 'general',
-          mood: mood || 'engaging',
-          targetAudience: targetAudience || 'general audience',
-          callToAction: callToAction || 'click to watch',
-          colorScheme: colorScheme || 'vibrant',
-          textPlacement: textPlacement || 'center',
-          hasImage: !!image,
-          style: style
-        };
-
-        // Enhanced prompts for YouTube psychology and engagement
-        const horizontalPrompt = await generateEnhancedPrompt(enhancementContext, 'horizontal');
-        enhancedPrompts.push(horizontalPrompt);
-        finalPrompts.push(horizontalPrompt);
-
-        if (generateBothFormats) {
-          const verticalPrompt = await generateEnhancedPrompt(enhancementContext, 'vertical');
-          enhancedPrompts.push(verticalPrompt);
-          finalPrompts.push(verticalPrompt);
+        // Enhanced prompts for selected formats
+        for (const format of selectedFormats) {
+          const formatType = format === "youtube" ? "horizontal" : "vertical";
+          const enhancedPrompt = await generateEnhancedPrompt(
+            customPromptText,
+            formatType
+          );
+          enhancedPrompts.push(enhancedPrompt);
+          finalPrompts.push(enhancedPrompt);
         }
-      } catch (openaiError) {
-        console.error('OpenAI enhancement failed, using fallback prompts:', openaiError);
-        
-        // Fallback to template-based prompts if OpenAI fails
-        const fallbackPrompts = generateFallbackPrompts(text, style, image, {
-          videoType, mood, targetAudience, callToAction, colorScheme, textPlacement
+      } else {
+        // If no custom prompt, use fallback prompts with questionnaire data
+        const fallbackPrompts = generateFallbackPrompts(
+          text, 
+          style, 
+          image, 
+          {
+            videoType,
+            mood,
+            targetAudience,
+            callToAction,
+            colorScheme,
+            textPlacement,
+          }
+        );
+
+        finalPrompts = [];
+        selectedFormats.forEach(format => {
+          if (format === "youtube") {
+            finalPrompts.push(fallbackPrompts.horizontal);
+          } else if (format === "shorts") {
+            finalPrompts.push(fallbackPrompts.vertical);
+          }
         });
-        
-        finalPrompts = generateBothFormats ? fallbackPrompts : [fallbackPrompts[0]];
       }
+    } catch (openaiError) {
+      console.error(
+        "OpenAI enhancement failed, using fallback prompts:",
+        openaiError
+      );
+
+      // Fallback to template-based prompts if OpenAI fails
+      const fallbackPrompts = generateFallbackPrompts(
+        customPrompt && customPrompt.trim() ? customPrompt.trim() : text, 
+        style, 
+        image, 
+        {
+          videoType,
+          mood,
+          targetAudience,
+          callToAction,
+          colorScheme,
+          textPlacement,
+        }
+      );
+
+      finalPrompts = [];
+      selectedFormats.forEach(format => {
+        if (format === "youtube") {
+          finalPrompts.push(fallbackPrompts.horizontal);
+        } else if (format === "shorts") {
+          finalPrompts.push(fallbackPrompts.vertical);
+        }
+      });
     }
 
-    // Generate thumbnails for each format
+    // Generate thumbnails with custom variants
     const generatedThumbnails = [];
-    const formats = generateBothFormats ? ['horizontal', 'vertical'] : ['horizontal'];
 
-    for (let i = 0; i < finalPrompts.length; i++) {
-      const prompt = finalPrompts[i];
-      const format = formats[i];
-      
-      try {
-        const thumbnail = await generateSingleThumbnail(
-          ai, 
-          prompt, 
-          base64Image, 
-          mimeType, 
-          format,
-          text
-        );
-        
-        if (thumbnail) {
-          generatedThumbnails.push({
-            id: `thumbnail_${format}_${Date.now()}_${i}`,
-            url: `data:image/png;base64,${thumbnail.imageData}`,
-            imageData: thumbnail.imageData,
-            description: thumbnail.description,
-            format: format,
-            prompt: prompt,
-            dimensions: format === 'horizontal' ? '1920x1080' : '1080x1920'
-          });
+    for (let formatIndex = 0; formatIndex < selectedFormats.length; formatIndex++) {
+      const formatName = selectedFormats[formatIndex]; // "youtube" or "shorts"
+      const format = formatName === "youtube" ? "horizontal" : "vertical"; // Convert to internal format
+      const prompt = finalPrompts[formatIndex] || finalPrompts[0];
+      const base64Image = format === "horizontal" ? base64ImageHorizontal : base64ImageVertical;
+
+      // Generate specified number of variants for each format
+      for (let variant = 1; variant <= variantCount; variant++) {
+        try {
+          const thumbnail = await generateSingleThumbnail(
+            ai,
+            prompt,
+            base64Image,
+            mimeType,
+            format,
+            text
+          );
+
+          if (thumbnail) {
+            const dimensions = format === "horizontal" ? "1920x1080" : "1080x1920";
+            generatedThumbnails.push({
+              id: `thumbnail_${formatName}_v${variant}_${Date.now()}_${formatIndex}_${variant}`,
+              url: `data:image/png;base64,${thumbnail.imageData}`,
+              imageData: thumbnail.imageData,
+              description: thumbnail.description,
+              format: format,
+              formatName: formatName, // "youtube" or "shorts"
+              variant: variant,
+              prompt: prompt,
+              dimensions: dimensions,
+            });
+          }
+        } catch (error) {
+          console.error(`Error generating ${format} thumbnail variant ${variant}:`, error);
+          // Continue with other variants even if one fails
         }
-      } catch (error) {
-        console.error(`Error generating ${format} thumbnail:`, error);
-        // Continue with other formats even if one fails
       }
     }
 
     if (generatedThumbnails.length === 0) {
-      return NextResponse.json({
-        success: false,
-        error: 'Failed to generate any thumbnails'
-      }, { status: 500 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to generate any thumbnails",
+        },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({
       success: true,
       thumbnails: generatedThumbnails,
       enhancedPrompts: enhancedPrompts,
-      originalText: text || 'Image enhancement',
+      originalText: text || "Image enhancement",
       style: style,
-      inputType: customPrompt ? 'custom' : (image && text ? 'both' : image ? 'image' : 'text'),
-      generatedFormats: formats,
-      totalGenerated: generatedThumbnails.length
+      inputType: customPrompt
+        ? "custom"
+        : image && text
+        ? "both"
+        : image
+        ? "image"
+        : "text",
+      generatedFormats: ["horizontal"], // Only horizontal
+      totalGenerated: generatedThumbnails.length,
     });
-
   } catch (error) {
-    console.error('Error in thumbnail generation:', error);
+    console.error("Error in thumbnail generation:", error);
     return NextResponse.json(
-      { 
+      {
         success: false,
-        error: 'Failed to generate thumbnails', 
-        details: error.message 
+        error: "Failed to generate thumbnails",
+        details: error.message,
       },
       { status: 500 }
     );
   }
 }
 
-// Enhanced prompt generation using OpenAI GPT-4
-async function generateEnhancedPrompt(context, format) {
-  const systemPrompt = `You are an expert YouTube thumbnail prompt engineer who understands what makes thumbnails get clicks. Your job is to create detailed, specific prompts for AI image generation that will result in high-performing thumbnails.
+// Enhanced prompt generation using OpenAI GPT-4 - Simple custom prompt enhancement
+async function generateEnhancedPrompt(customPrompt, format) {
+  const formatSpecs = format === "vertical" 
+    ? {
+        dimensions: "1080x1920 pixels (9:16 aspect ratio)",
+        platform: "YouTube Shorts",
+        description: "vertical YouTube Shorts thumbnails"
+      }
+    : {
+        dimensions: "1920x1080 pixels (16:9 aspect ratio)", 
+        platform: "YouTube videos",
+        description: "horizontal 16:9 YouTube thumbnails"
+      };
 
-Key principles for high-CTR thumbnails:
-1. Clear, readable text that pops
-2. High contrast and vibrant colors
-3. Emotional expressions and reactions
-4. Clear focal points
-5. Professional yet eye-catching design
-6. Format-specific optimization
+  const systemPrompt = `
+You are an expert YouTube thumbnail prompt engineer who specializes in enhancing 
+user prompts for AI image generation models.
 
-Context: ${JSON.stringify(context, null, 2)}
-Format: ${format} (${format === 'horizontal' ? '16:9 aspect ratio for YouTube' : '9:16 aspect ratio for Shorts/Reels'})
+Your role:
+- Take the user's custom prompt and enhance it for better AI image generation
+- Keep the user's original intent and ideas intact
+- Add technical details and specifications needed for professional thumbnail creation
+- Optimize for ${formatSpecs.platform} viewing and maximum click-through rate
 
-Create a detailed prompt for AI image generation that will create a thumbnail optimized for maximum click-through rate. Be specific about visual elements, colors, composition, and text treatment.`;
+Enhancement Guidelines:
+1. Preserve the user's core concept and creative vision
+2. Add specific technical details for better AI generation
+3. Include color, lighting, and composition specifications
+4. Ensure the prompt results in ${formatSpecs.dimensions} format
+5. Add professional thumbnail best practices
+6. Make text bold, readable, and attention-grabbing
+7. Optimize for high contrast and visual impact
 
-  const userPrompt = `Create an optimized ${format} thumbnail prompt for: "${context.content}"
+Output: Enhanced prompt that maintains user intent while adding professional optimization.
+`;
 
-Video Type: ${context.videoType}
-Mood: ${context.mood}
-Target Audience: ${context.targetAudience}
-Call to Action: ${context.callToAction}
-Color Scheme: ${context.colorScheme}
-Text Placement: ${context.textPlacement}
-Has Image: ${context.hasImage ? 'Yes - enhance/incorporate existing image' : 'No - generate from scratch'}
-Style: ${context.style}
+  const userPrompt = `
+Please enhance this custom prompt for AI thumbnail generation:
 
-Make the prompt detailed and specific for high engagement.`;
+Custom Prompt: "${customPrompt}"
+
+Enhancement Requirements:
+- Keep the original idea and concept intact
+- Add technical specifications for ${formatSpecs.dimensions} format
+- Include professional thumbnail optimization (colors, contrast, text treatment)
+- Ensure high visual impact and click-through optimization
+- Add specific details for better AI image generation
+- Maintain the user's creative vision while making it more effective
+
+Enhanced Prompt:`;
 
   const response = await openai.chat.completions.create({
     model: "gpt-4",
     messages: [
       { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt }
+      { role: "user", content: userPrompt },
     ],
-    max_tokens: 400,
+    max_tokens: 300,
     temperature: 0.7,
   });
 
   return response.choices[0].message.content.trim();
 }
 
-// Fallback prompt generation if OpenAI fails
+// Fallback prompt generation if OpenAI fails - ONLY horizontal 16:9
 function generateFallbackPrompts(text, style, hasImage, context) {
-  const { videoType = 'general', mood = 'engaging', colorScheme = 'vibrant' } = context;
-  
-  const baseText = text || 'Stunning Thumbnail';
-  
-  const horizontalPrompt = hasImage 
-    ? `Transform this image into a professional ${style} YouTube thumbnail for "${baseText}". Make it ${mood} and ${colorScheme} with high contrast, perfect lighting, and eye-catching design optimized for ${videoType} content. Use 16:9 aspect ratio.`
-    : `Create a stunning ${style} YouTube thumbnail for "${baseText}". Make it ${mood} and ${colorScheme} with professional design, high contrast, and optimized for ${videoType} content. Use 16:9 aspect ratio.`;
+  const {
+    videoType = "general",
+    mood = "engaging",
+    colorScheme = "vibrant",
+  } = context;
+
+  const baseText = text || "Stunning Thumbnail";
+
+  const horizontalPrompt = hasImage
+    ? `Transform and reshape this uploaded image into a professional ${style} YouTube thumbnail for "${baseText}". CRITICAL: Ignore the original image aspect ratio completely and force it into 1920x1080 pixels (16:9). Crop, resize, or reshape the content to fit the 16:9 format perfectly. Make it ${mood} and ${colorScheme} with high contrast, perfect lighting, and eye-catching design optimized for ${videoType} content. Final output must be exactly 1920x1080 pixels regardless of input image dimensions.`
+    : `Create a stunning ${style} YouTube thumbnail for "${baseText}". Make it ${mood} and ${colorScheme} with professional design, high contrast, and optimized for ${videoType} content. Create exactly 1920x1080 pixels (16:9 aspect ratio).`;
 
   const verticalPrompt = hasImage
-    ? `Transform this image into a professional ${style} vertical thumbnail for "${baseText}". Optimize for Shorts/Reels with ${mood} and ${colorScheme} design, high contrast, and mobile-first layout. Use 9:16 aspect ratio.`
-    : `Create a stunning ${style} vertical thumbnail for "${baseText}". Optimize for Shorts/Reels with ${mood} and ${colorScheme} design, professional layout optimized for mobile viewing. Use 9:16 aspect ratio.`;
+    ? `Transform and reshape this uploaded image into a professional ${style} YouTube Shorts thumbnail for "${baseText}". CRITICAL: Ignore the original image aspect ratio completely and force it into 1080x1920 pixels (9:16). Crop, resize, or reshape the content to fit the 9:16 format perfectly. Make it ${mood} and ${colorScheme} with high contrast, perfect lighting, and eye-catching design optimized for ${videoType} Shorts content. Final output must be exactly 1080x1920 pixels regardless of input image dimensions.`
+    : `Create a stunning ${style} YouTube Shorts thumbnail for "${baseText}". Make it ${mood} and ${colorScheme} with professional design, high contrast, and optimized for ${videoType} Shorts content. Create exactly 1080x1920 pixels (9:16 aspect ratio).`;
 
-  return [horizontalPrompt, verticalPrompt];
+  return { horizontal: horizontalPrompt, vertical: verticalPrompt };
 }
 
-// Generate a single thumbnail
-async function generateSingleThumbnail(ai, prompt, base64Image, mimeType, format, originalText) {
-  // Add format-specific instructions to the prompt
-  const formatInstructions = format === 'horizontal' 
-    ? "Create this as a horizontal 16:9 aspect ratio thumbnail perfect for YouTube."
-    : "Create this as a vertical 9:16 aspect ratio thumbnail perfect for YouTube Shorts and social media reels.";
-  
-  const finalPrompt = `${prompt}\n\n${formatInstructions}`;
+// Generate a single thumbnail for specified format
+async function generateSingleThumbnail(
+  ai,
+  prompt,
+  base64Image,
+  mimeType,
+  format,
+  originalText
+) {
+  // Create format-specific prompts
+  let finalPrompt;
+  if (format === "vertical") {
+    finalPrompt = base64Image 
+      ? `Transform and reshape this uploaded image into a YouTube Shorts thumbnail with exactly 1080 pixels width and 1920 pixels height (9:16 aspect ratio). IMPORTANT: Ignore the original image aspect ratio completely. Crop, resize, or reshape the image content to fit perfectly into 1080x1920 format. ${prompt}. The final output must be exactly 1080x1920 pixels for YouTube Shorts regardless of input image size or shape.`
+      : `Create a YouTube Shorts thumbnail image with exactly 1080 pixels width and 1920 pixels height (9:16 aspect ratio). ${prompt}. The final image must be exactly 1080x1920 pixels for vertical YouTube Shorts format.`;
+  } else {
+    finalPrompt = base64Image 
+      ? `Transform and reshape this uploaded image into a YouTube thumbnail with exactly 1920 pixels width and 1080 pixels height (16:9 aspect ratio). IMPORTANT: Ignore the original image aspect ratio completely. Crop, resize, or reshape the image content to fit perfectly into 1920x1080 format. ${prompt}. The final output must be exactly 1920x1080 pixels regardless of input image size or shape.`
+      : `Create a YouTube thumbnail image with exactly 1920 pixels width and 1080 pixels height (16:9 aspect ratio). ${prompt}. The final image must be exactly 1920x1080 pixels.`;
+  }
 
   let promptArray = [{ text: finalPrompt }];
-  
+
   if (base64Image) {
     promptArray.push({
       inlineData: {
@@ -237,9 +361,17 @@ async function generateSingleThumbnail(ai, prompt, base64Image, mimeType, format
     });
   }
 
+  console.log(promptArray);
+
   const response = await ai.models.generateContent({
     model: "gemini-2.5-flash-image-preview",
     contents: promptArray,
+    generationConfig: {
+      maxOutputTokens: 8192,
+      temperature: 0.4,
+      topP: 0.8,
+      topK: 40,
+    },
   });
 
   let generatedImageData = null;
@@ -256,9 +388,9 @@ async function generateSingleThumbnail(ai, prompt, base64Image, mimeType, format
   if (generatedImageData) {
     return {
       imageData: generatedImageData,
-      description: textResponse || `${format} thumbnail for: ${originalText}`,
+      description: textResponse || `16:9 YouTube thumbnail (1920x1080) for: ${originalText}`,
     };
   } else {
-    throw new Error(`No image generated for ${format} format`);
+    throw new Error(`No image generated for horizontal format`);
   }
 }

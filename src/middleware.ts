@@ -4,7 +4,6 @@ import { NextResponse } from 'next/server';
 // Define protected routes that require authentication
 const isProtectedRoute = createRouteMatcher([
   '/dashboard(.*)',
-  '/api/generateThumbnails',
   '/api/savedThumbnails',
   '/api/subscription',
   '/api/usage',
@@ -14,7 +13,7 @@ const isProtectedRoute = createRouteMatcher([
 const isDashboardRoute = createRouteMatcher(['/dashboard(.*)']);
 
 // Define API routes that require email authorization
-const isRestrictedAPIRoute = createRouteMatcher(['/api/generateThumbnails', '/api/savedThumbnails']);
+const isRestrictedAPIRoute = createRouteMatcher(['/api/savedThumbnails']);
 
 // Authorized email addresses for dashboard access
 const AUTHORIZED_EMAILS = process.env.AUTHORIZED_MAILS ? 

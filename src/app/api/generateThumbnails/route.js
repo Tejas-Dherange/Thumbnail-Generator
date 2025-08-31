@@ -2,7 +2,10 @@ import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
+
+// Use Node.js runtime for Sharp compatibility
+export const runtime = 'nodejs';
 
 // Authorized email addresses for API access
 const AUTHORIZED_EMAILS = process.env.AUTHORIZED_MAILS ? 
@@ -40,18 +43,59 @@ async function preprocessImage(imageBuffer, width, height, format) {
 
 export async function POST(request) {
   try {
+    console.log('API route hit - POST method');
+    console.log('Environment check:', {
+      hasGeminiKey: !!process.env.GEMINI_API_KEY,
+      hasOpenAIKey: !!process.env.OPENAI_API_KEY,
+      hasAuthorizedMails: !!process.env.AUTHORIZED_MAILS
+    });
+    
     // Check user authentication first
     const session = await auth();
     
     if (!session?.userId) {
+      console.log('No user session found');
       return NextResponse.json(
         { error: "Unauthorized - Please sign in" },
         { status: 401 }
       );
     }
 
-    // For production, we'll handle email authorization in middleware
-    // This prevents Edge Runtime issues with clerkClient in API routes
+    console.log('User authenticated:', session.userId);
+
+    // Check email authorization
+    try {
+      const { clerkClient } = await import('@clerk/nextjs/server');
+      const client = await clerkClient();
+      const user = await client.users.getUser(session.userId);
+      
+      if (!user) {
+        console.log('User not found in Clerk');
+        return NextResponse.json(
+          { error: "User not found" },
+          { status: 401 }
+        );
+      }
+
+      const userEmail = user.emailAddresses?.[0]?.emailAddress;
+      console.log('User email:', userEmail);
+
+      if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
+        console.log('User email not authorized:', userEmail);
+        return NextResponse.json(
+          { error: "Access restricted to authorized users only" },
+          { status: 403 }
+        );
+      }
+
+      console.log('User email authorized:', userEmail);
+    } catch (emailCheckError) {
+      console.error('Error checking user email authorization:', emailCheckError);
+      return NextResponse.json(
+        { error: "Authorization check failed" },
+        { status: 500 }
+      );
+    }
 
     const formData = await request.formData();
     const image = formData.get("image");
@@ -412,4 +456,37 @@ async function generateSingleThumbnail(
   } else {
     throw new Error(`No image generated for horizontal format`);
   }
+}
+
+// Handle other HTTP methods
+export async function GET(request) {
+  return NextResponse.json(
+    { error: "Method not allowed. Use POST to generate thumbnails." },
+    { status: 405 }
+  );
+}
+
+export async function OPTIONS(request) {
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    },
+  });
+}
+
+export async function PUT(request) {
+  return NextResponse.json(
+    { error: "Method not allowed. Use POST to generate thumbnails." },
+    { status: 405 }
+  );
+}
+
+export async function DELETE(request) {
+  return NextResponse.json(
+    { error: "Method not allowed. Use POST to generate thumbnails." },
+    { status: 405 }
+  );
 }

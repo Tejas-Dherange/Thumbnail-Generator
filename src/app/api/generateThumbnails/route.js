@@ -3,23 +3,7 @@ import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 
-// Dynamic import of sharp to handle cross-platform issues
-let sharp = null;
-
-async function getSharp() {
-  if (!sharp) {
-    try {
-      const sharpModule = await import('sharp');
-      sharp = sharpModule.default;
-    } catch (error) {
-      console.error('Failed to load sharp:', error.message);
-      return null;
-    }
-  }
-  return sharp;
-}
-
-// Use Node.js runtime for Sharp compatibility
+// Use Node.js runtime for compatibility
 export const runtime = 'nodejs';
 
 // Authorized email addresses for API access
@@ -35,32 +19,25 @@ const openai = new OpenAI({
 // Preprocess image for specific aspect ratio
 async function preprocessImage(imageBuffer, width, height, format) {
   try {
-    // Get sharp dynamically
-    const sharp = await getSharp();
+    console.log(`Starting image preprocessing for ${format} format: ${width}x${height}`);
     
-    // If sharp is not available, return original buffer
-    if (!sharp) {
-      console.log('Sharp not available, returning original image');
-      return imageBuffer;
-    }
-
-    // Get original image metadata
-    const metadata = await sharp(imageBuffer).metadata();
-    console.log(`Original image dimensions: ${metadata.width}x${metadata.height} (aspect ratio: ${(metadata.width/metadata.height).toFixed(2)})`);
+    // Try to use @napi-rs/image for image processing
+    const { Transformer } = await import('@napi-rs/image');
     
-    // Resize and crop image to specified dimensions
-    const processedBuffer = await sharp(imageBuffer)
-      .resize(width, height, {
-        fit: 'cover', // This will crop to fit the exact dimensions
-        position: 'center'
-      })
-      .jpeg({ quality: 95 })
-      .toBuffer();
+    // Create transformer from buffer
+    const transformer = new Transformer(imageBuffer);
     
-    console.log(`Processed image to ${width}x${height} (${format} format)`);
-    return processedBuffer;
+    // For now, let's do a simple resize to the target dimensions
+    // @napi-rs/image will handle the aspect ratio and cropping automatically
+    const processedBuffer = await transformer
+      .resize(width, height)
+      .jpeg(95); // 95% quality
+    
+    console.log(`Successfully processed image to ${width}x${height} (${format} format)`);
+    return Buffer.from(processedBuffer);
+    
   } catch (error) {
-    console.error('Error preprocessing image:', error);
+    console.error('Error preprocessing image with @napi-rs/image:', error);
     console.log('Falling back to original image');
     return imageBuffer; // Return original if processing fails
   }

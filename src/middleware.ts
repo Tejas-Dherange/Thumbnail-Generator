@@ -5,7 +5,6 @@ import { NextResponse } from 'next/server';
 const isProtectedRoute = createRouteMatcher([
   '/dashboard(.*)',
   '/api/savedThumbnails',
-  '/api/subscription',
   '/api/usage',
 ]);
 

@@ -26,13 +26,11 @@ import {
   ChevronRight,
   ChevronLeft,
   Trash2,
-  Crown,
   CreditCard,
 } from "lucide-react";
 import { useUser } from "@clerk/nextjs";
 import JSZip from "jszip";
 import Link from "next/link";
-import { checkPlanLimits, getCurrentUsage, PLAN_LIMITS } from "@/lib/subscription";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -63,7 +61,6 @@ const Dashboard = () => {
   const [sharingStates, setSharingStates] = useState({}); // Track sharing state for each thumbnail
   const [showShareModal, setShowShareModal] = useState(false); // Control share modal visibility
   const [selectedThumbnailForShare, setSelectedThumbnailForShare] = useState(null); // Selected thumbnail for sharing
-  const [currentPlan, setCurrentPlan] = useState("free"); // User's current plan
 
   // YouTube questionnaire states
   const [videoType, setVideoType] = useState("tutorial");
@@ -246,29 +243,6 @@ const Dashboard = () => {
         "Please upload an image, enter text, or provide a custom prompt"
       );
       return;
-    }
-
-    // Check plan limits before generation
-    const planCheck = checkPlanLimits(currentPlan, 'generate_thumbnail', { thumbnailsGenerated: 0 });
-    if (!planCheck.allowed) {
-      setError(planCheck.message);
-      return;
-    }
-
-    // Validate variant count against plan
-    const variantCheck = checkPlanLimits(currentPlan, 'variant_count', { variantCount });
-    if (!variantCheck.allowed) {
-      setError(variantCheck.message);
-      return;
-    }
-
-    // Check if shorts format is allowed
-    if (selectedFormats.includes('shorts')) {
-      const shortsCheck = checkPlanLimits(currentPlan, 'format_shorts');
-      if (!shortsCheck.allowed) {
-        setError(shortsCheck.message);
-        return;
-      }
     }
 
     setIsGenerating(true);
@@ -1113,47 +1087,32 @@ const Dashboard = () => {
 
                     <button
                       onClick={() => {
-                        // Check if shorts format is allowed for current plan
-                        const planCheck = checkPlanLimits(currentPlan, 'format_shorts');
-                        if (!planCheck.allowed) {
-                          setError(planCheck.message);
-                          return;
-                        }
-                        
                         if (selectedFormats.includes("shorts")) {
                           setSelectedFormats(selectedFormats.filter(f => f !== "shorts"));
                         } else {
                           setSelectedFormats([...selectedFormats, "shorts"]);
                         }
                       }}
-                      disabled={currentPlan === 'free'}
                       className={`p-4 rounded-lg border-2 transition-all relative ${
                         selectedFormats.includes("shorts")
                           ? "border-green-500 bg-green-500/20"
-                          : currentPlan === 'free' 
-                            ? "border-gray-700 bg-gray-800/50 opacity-60 cursor-not-allowed"
-                            : "border-gray-600 hover:border-gray-500"
+                          : "border-gray-600 hover:border-gray-500"
                       }`}
                     >
-                      {currentPlan === 'free' && (
-                        <div className="absolute top-2 right-2">
-                          <Crown className="h-4 w-4 text-yellow-400" />
-                        </div>
-                      )}
                       <div className="flex items-center gap-3 mb-2">
                         <Smartphone className="h-5 w-5 text-green-400" />
-                        <span className={`font-medium ${currentPlan === 'free' ? 'text-gray-500' : 'text-green-400'}`}>
+                        <span className="font-medium text-green-400">
                           YouTube Shorts
                         </span>
                         {selectedFormats.includes("shorts") && (
                           <Check className="h-4 w-4 text-green-400" />
                         )}
                       </div>
-                      <p className={`text-sm ${currentPlan === 'free' ? 'text-gray-600' : 'text-gray-400'}`}>
+                      <p className="text-sm text-gray-400">
                         1080x1920 (9:16)
                       </p>
-                      <p className={`text-xs ${currentPlan === 'free' ? 'text-gray-600' : 'text-gray-500'}`}>
-                        {currentPlan === 'free' ? 'Pro/Premium only' : 'Perfect for YouTube Shorts'}
+                      <p className="text-xs text-gray-500">
+                        Perfect for YouTube Shorts
                       </p>
                     </button>
                   </div>
@@ -1167,40 +1126,18 @@ const Dashboard = () => {
                       YouTube Only
                     </button>
                     <button
-                      onClick={() => {
-                        const planCheck = checkPlanLimits(currentPlan, 'format_shorts');
-                        if (!planCheck.allowed) {
-                          setError(planCheck.message);
-                          return;
-                        }
-                        setSelectedFormats(["shorts"]);
-                      }}
-                      disabled={currentPlan === 'free'}
-                      className={`px-3 py-1 text-xs rounded-md transition-colors ${
-                        currentPlan === 'free'
-                          ? 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
-                          : 'bg-green-600/20 text-green-400 hover:bg-green-600/30'
-                      }`}
+                      onClick={() => setSelectedFormats(["shorts"])}
+                      className="px-3 py-1 text-xs rounded-md transition-colors bg-green-600/20 text-green-400 hover:bg-green-600/30"
                     >
-                      Shorts Only {currentPlan === 'free' && '🔒'}
+                      Shorts Only
                     </button>
                     <button
                       onClick={() => {
-                        const planCheck = checkPlanLimits(currentPlan, 'format_shorts');
-                        if (!planCheck.allowed) {
-                          setError(planCheck.message);
-                          return;
-                        }
                         setSelectedFormats(["youtube", "shorts"]);
                       }}
-                      disabled={currentPlan === 'free'}
-                      className={`px-3 py-1 text-xs rounded-md transition-colors ${
-                        currentPlan === 'free'
-                          ? 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
-                          : 'bg-blue-600/20 text-blue-400 hover:bg-blue-600/30'
-                      }`}
+                      className="px-3 py-1 text-xs rounded-md transition-colors bg-blue-600/20 text-blue-400 hover:bg-blue-600/30"
                     >
-                      Both Formats {currentPlan === 'free' && '🔒'}
+                      Both Formats
                     </button>
                   </div>
                 </div>
@@ -1209,9 +1146,6 @@ const Dashboard = () => {
                 <div>
                   <h3 className="font-medium text-white mb-3">
                     Number of Variants per Format
-                    {currentPlan === 'free' && (
-                      <span className="ml-2 text-xs text-gray-400">(Max 2 for Free plan)</span>
-                    )}
                   </h3>
                   <div className="bg-gray-700/50 rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
@@ -1227,22 +1161,10 @@ const Dashboard = () => {
                         <span className="w-8 text-center font-medium text-white">{variantCount}</span>
                         <button
                           onClick={() => {
-                            const maxVariants = PLAN_LIMITS[currentPlan]?.maxVariants || 2;
-                            const newCount = variantCount + 1;
-                            
-                            if (maxVariants !== -1 && newCount > maxVariants) {
-                              setError(`Your ${currentPlan} plan allows up to ${maxVariants} variants. Upgrade for more!`);
-                              return;
-                            }
-                            
-                            setVariantCount(Math.min(10, newCount));
+                            setVariantCount(Math.min(10, variantCount + 1));
                           }}
                           className="w-8 h-8 rounded-full bg-gray-600 hover:bg-gray-500 flex items-center justify-center text-white transition-colors"
-                          disabled={
-                            (currentPlan === 'free' && variantCount >= 2) ||
-                            (currentPlan === 'pro' && variantCount >= 10) ||
-                            variantCount >= 10
-                          }
+                          disabled={variantCount >= 10}
                         >
                           +
                         </button>
@@ -1295,33 +1217,6 @@ const Dashboard = () => {
                 )}
               </div>
             </div>
-
-            {/* Free Plan Upgrade Prompt */}
-            {currentPlan === 'free' && (
-              <div className="bg-gradient-to-r from-purple-600/20 to-blue-600/20 rounded-xl p-4 border border-purple-500/20 mt-6">
-                <div className="flex items-start gap-3">
-                  <Crown className="h-5 w-5 text-yellow-400 mt-0.5" />
-                  <div className="flex-1">
-                    <h3 className="font-medium text-white mb-1">Unlock Premium Features</h3>
-                    <p className="text-sm text-gray-300 mb-3">
-                      Get Shorts format (9:16), unlimited variants, cloud storage, and more!
-                    </p>
-                    <div className="flex flex-wrap gap-2 text-xs text-gray-400 mb-3">
-                      <span className="bg-gray-700/50 px-2 py-1 rounded">5 thumbnails/month limit</span>
-                      <span className="bg-gray-700/50 px-2 py-1 rounded">YouTube format only</span>
-                      <span className="bg-gray-700/50 px-2 py-1 rounded">Max 2 variants</span>
-                      <span className="bg-gray-700/50 px-2 py-1 rounded">Watermarks included</span>
-                    </div>
-                    <Link href="/pricing">
-                      <Button size="sm" className="bg-purple-600 hover:bg-purple-700 text-white">
-                        <Crown className="h-4 w-4 mr-1" />
-                        Upgrade Now
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Action Buttons */}
             <div className="flex gap-4">

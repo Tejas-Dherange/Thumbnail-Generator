@@ -1,13 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Updated configuration for Next.js 15
-  serverExternalPackages: ['sharp'],
+  // Updated configuration for Next.js 15 with @napi-rs/image
+  serverExternalPackages: ['@napi-rs/image'],
   
-  // Ensure sharp can be properly bundled
+  // Ensure @napi-rs/image can be properly bundled
   webpack: (config, { isServer }) => {
     if (isServer) {
-      // Mark sharp as external to prevent bundling issues
-      config.externals.push('sharp');
+      // Mark @napi-rs/image as external to prevent bundling issues
+      config.externals.push({
+        '@napi-rs/image': '@napi-rs/image'
+      });
     }
     return config;
   },

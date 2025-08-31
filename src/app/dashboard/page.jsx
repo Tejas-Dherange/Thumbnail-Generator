@@ -40,43 +40,7 @@ const Dashboard = () => {
   const { user, isLoaded } = useUser();
   const router = useRouter();
 
-  // Authorized email addresses for dashboard access
-  const AUTHORIZED_EMAILS = process.env.NEXT_PUBLIC_AUTHORIZED_MAILS ? 
-    process.env.NEXT_PUBLIC_AUTHORIZED_MAILS.split(',').map(email => email.toLowerCase().trim()) : 
-    ['tejudherange2182@gmail.com', 'tejasdherange0099@gmail.com'];
-
-  // Check email authorization
-  useEffect(() => {
-    if (isLoaded && user) {
-      const userEmail = user.emailAddresses?.[0]?.emailAddress;
-      
-      if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
-        // Redirect unauthorized users
-        router.push('/unauthorized');
-        return;
-      }
-    }
-  }, [isLoaded, user, router]);
-
-  // Don't render dashboard content until user is loaded and authorized
-  if (!isLoaded) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-purple-400" />
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Additional check - if user exists but email is not authorized
-  if (user) {
-    const userEmail = user.emailAddresses?.[0]?.emailAddress;
-    if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
-      return null; // Will redirect via useEffect
-    }
-  }
+  // Initialize all state hooks first
   const [uploadedImage, setUploadedImage] = useState(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState(null);
   const [text, setText] = useState("");
@@ -109,8 +73,57 @@ const Dashboard = () => {
   const [colorScheme, setColorScheme] = useState("vibrant");
   const [textPlacement, setTextPlacement] = useState("center");
 
+  // useRef hooks
   const fileInputRef = useRef(null);
 
+  // Authorized email addresses for dashboard access
+  const AUTHORIZED_EMAILS = process.env.NEXT_PUBLIC_AUTHORIZED_MAILS ? 
+    process.env.NEXT_PUBLIC_AUTHORIZED_MAILS.split(',').map(email => email.toLowerCase().trim()) : 
+    ['tejudherange2182@gmail.com', 'tejasdherange0099@gmail.com'];
+
+  // Check email authorization
+  useEffect(() => {
+    if (isLoaded) {
+      if (!user) {
+        // User is not logged in, redirect to sign-in
+        router.push('/sign-in');
+        return;
+      }
+      
+      const userEmail = user.emailAddresses?.[0]?.emailAddress;
+      
+      if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
+        // Redirect unauthorized users to home page
+        router.push('/');
+        return;
+      }
+    }
+  }, [isLoaded, user, router]);
+
+  // Don't render dashboard content until user is loaded and authorized
+  if (!isLoaded || !user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-purple-400" />
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Check authorization after user is loaded
+  const userEmail = user.emailAddresses?.[0]?.emailAddress;
+  if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-muted-foreground">Access denied. Redirecting...</p>
+        </div>
+      </div>
+    );
+  }
+  
   const styles = [
     {
       id: "enhanced",

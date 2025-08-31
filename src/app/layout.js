@@ -17,6 +17,11 @@ const geistMono = Geist_Mono({
 export const metadata = {
   title: "ThumbnailAI - Create Stunning Thumbnails in Seconds",
   description: "AI-powered thumbnail generator for content creators. Create professional thumbnails that boost engagement and click-through rates.",
+  icons: {
+    icon: '/fav.png',
+    shortcut: '/fav.png',
+    apple: '/fav.png',
+  },
 };
 
 export default function RootLayout({ children }) {

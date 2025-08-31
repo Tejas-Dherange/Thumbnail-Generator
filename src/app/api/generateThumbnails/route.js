@@ -1,8 +1,23 @@
 import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
-import sharp from "sharp";
 import { auth } from "@clerk/nextjs/server";
+
+// Dynamic import of sharp to handle cross-platform issues
+let sharp = null;
+
+async function getSharp() {
+  if (!sharp) {
+    try {
+      const sharpModule = await import('sharp');
+      sharp = sharpModule.default;
+    } catch (error) {
+      console.error('Failed to load sharp:', error.message);
+      return null;
+    }
+  }
+  return sharp;
+}
 
 // Use Node.js runtime for Sharp compatibility
 export const runtime = 'nodejs';
@@ -20,6 +35,15 @@ const openai = new OpenAI({
 // Preprocess image for specific aspect ratio
 async function preprocessImage(imageBuffer, width, height, format) {
   try {
+    // Get sharp dynamically
+    const sharp = await getSharp();
+    
+    // If sharp is not available, return original buffer
+    if (!sharp) {
+      console.log('Sharp not available, returning original image');
+      return imageBuffer;
+    }
+
     // Get original image metadata
     const metadata = await sharp(imageBuffer).metadata();
     console.log(`Original image dimensions: ${metadata.width}x${metadata.height} (aspect ratio: ${(metadata.width/metadata.height).toFixed(2)})`);
@@ -37,6 +61,7 @@ async function preprocessImage(imageBuffer, width, height, format) {
     return processedBuffer;
   } catch (error) {
     console.error('Error preprocessing image:', error);
+    console.log('Falling back to original image');
     return imageBuffer; // Return original if processing fails
   }
 }

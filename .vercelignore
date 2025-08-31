@@ -1,0 +1,3 @@
+# Vercel ignore file to help with deployment
+# Don't ignore node_modules/sharp as it needs to be deployed
+!node_modules/sharp

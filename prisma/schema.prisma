@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id              String          @id @default(cuid())
+  clerkUserId     String          @unique
+  email           String?         @unique
+  credits         Int             @default(0)
+  subscription    Subscription?
+  transactions    Transaction[]
+  usages          UsageLog[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model Subscription {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id])
+  plan            String    // "basic", "pro", etc.
+  status          String    // "active", "inactive", "canceled"
+  creditsPerMonth Int
+  renewAt         DateTime
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Transaction {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+
+  // Razorpay fields
+  razorpayOrderId String?   // Order ID from Razorpay
+  razorpayPaymentId String? // Payment ID from Razorpay
+  razorpaySignature String? // Signature for verification
+
+  amount          Int       // in paisa (₹30 = 3000)
+  creditsBought   Int
+  status          String    // "created", "success", "failed"
+  createdAt       DateTime  @default(now())
+}
+
+model UsageLog {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  imageId         String?
+  inputCount      Int
+  creditsUsed     Int
+  followUp        Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+}

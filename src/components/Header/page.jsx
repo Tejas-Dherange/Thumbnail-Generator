@@ -19,7 +19,8 @@ import {
   Users, 
   Info,
   Crown,
-  User
+  User,
+  Image as ImageIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -71,6 +72,18 @@ export default function Header() {
       href: "/dashboard", 
       label: "Dashboard", 
       icon: Users,
+      public: false // Only show when signed in
+    },
+    { 
+      href: "/saved", 
+      label: "Saved", 
+      icon: ImageIcon,
+      public: false // Only show when signed in
+    },
+    { 
+      href: "/usage", 
+      label: "Usage", 
+      icon: ImageIcon,
       public: false // Only show when signed in
     }
   ];

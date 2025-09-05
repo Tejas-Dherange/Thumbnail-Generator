@@ -1,8 +1,19 @@
 import { NextResponse } from "next/server";
 import { uploadThumbnail } from "@/lib/cloudinary";
+import { auth } from "@clerk/nextjs/server";
 
 export async function POST(request) {
   try {
+    // Get authenticated user
+    const session = await auth();
+    
+    if (!session?.userId) {
+      return NextResponse.json(
+        { error: "Unauthorized - Please sign in to save thumbnails" },
+        { status: 401 }
+      );
+    }
+
     const { imageData, metadata } = await request.json();
 
     if (!imageData) {
@@ -21,11 +32,17 @@ export async function POST(request) {
     const randomId = Math.random().toString(36).substring(2, 15);
     const public_id = `thumbnail_${metadata.format}_${metadata.variant}_${timestamp}_${randomId}`;
 
-    // Upload to Cloudinary
-    const result = await uploadThumbnail(imageBuffer, {
+    // Ensure the metadata uses the authenticated user's ID
+    const secureMetadata = {
       ...metadata,
+      userId: session.userId, // Override any userId from the client
       public_id,
-    });
+    };
+
+    console.log('Saving thumbnail for user:', session.userId);
+
+    // Upload to Cloudinary
+    const result = await uploadThumbnail(imageBuffer, secureMetadata);
 
     if (result.success) {
       return NextResponse.json({
@@ -35,6 +52,7 @@ export async function POST(request) {
           url: result.url,
           public_id: result.public_id,
           dimensions: `${result.width}x${result.height}`,
+          userId: session.userId,
         },
       });
     } else {

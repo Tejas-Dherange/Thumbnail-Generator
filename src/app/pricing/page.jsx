@@ -22,97 +22,120 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
+import RazorpayPayment from "@/components/RazorpayPayment";
 
 const PricingPage = () => {
   const [billingCycle, setBillingCycle] = useState("monthly"); // "monthly" or "yearly"
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [showPayment, setShowPayment] = useState(false);
+  const [paymentPlan, setPaymentPlan] = useState(null);
 
   const plans = [
     {
-      id: "free",
-      name: "Free",
+      id: "starter",
+      name: "Starter Pack",
       description: "Perfect for getting started",
       icon: <Sparkles className="h-6 w-6" />,
       price: {
-        monthly: 0,
-        yearly: 0,
+        monthly: 100,
+        yearly: 100,
+      },
+      credits: {
+        monthly: 100,
+        yearly: 100,
       },
       popular: false,
       features: [
-        "5 thumbnails per month",
-        "Basic AI enhancement",
-        "YouTube format (16:9)",
-        "Standard quality export",
-        "Community support",
-        "Watermark included",
+        "100 credits (3 generations)",
+        "High quality AI generation",
+        "Both YouTube & Shorts formats",
+        "HD export quality",
+        "Basic support",
+        "30 days validity",
       ],
-      limitations: [
-        "No Shorts format (9:16)",
-        "No bulk generation",
-        "No cloud storage",
-        "Limited customization",
-        "No priority support",
-      ],
-      buttonText: "Start Free",
+      limitations: [],
+      buttonText: "Buy Credits",
       buttonClass: "bg-gray-600 hover:bg-gray-700 text-white",
     },
     {
       id: "pro",
-      name: "Pro",
-      description: "Best for content creators",
+      name: "Pro Pack",
+      description: "Best value for creators",
       icon: <Zap className="h-6 w-6" />,
       price: {
-        monthly: 19,
-        yearly: 15, // $15/month when billed yearly ($180/year)
+        monthly: 500,
+        yearly: 450, // 10% discount for yearly
+      },
+      credits: {
+        monthly: 500,
+        yearly: 500,
       },
       popular: true,
       features: [
-        "100 thumbnails per month",
-        "Advanced AI enhancement",
-        "Both YouTube & Shorts formats",
-        "High quality export (4K)",
-        "Bulk generation (up to 10)",
-        "Cloud storage (1GB)",
-        "No watermarks",
-        "Priority email support",
-        "Custom prompts",
-        "Share functionality",
+        "500 credits (16 generations)",
+        "Premium AI models",
+        "All formats & variants",
+        "4K export quality",
+        "Priority support",
+        "60 days validity",
+        "Bulk generation",
       ],
       limitations: [],
-      buttonText: "Start Pro Trial",
+      buttonText: "Buy Credits",
       buttonClass: "bg-purple-600 hover:bg-purple-700 text-white",
     },
     {
       id: "premium",
-      name: "Premium",
-      description: "For professional creators & teams",
+      name: "Premium Pack",
+      description: "For professional creators",
       icon: <Crown className="h-6 w-6" />,
       price: {
-        monthly: 49,
-        yearly: 39, // $39/month when billed yearly ($468/year)
+        monthly: 1000,
+        yearly: 900, // 10% discount for yearly
+      },
+      credits: {
+        monthly: 1000,
+        yearly: 1000,
       },
       popular: false,
       features: [
-        "Unlimited thumbnails",
-        "Premium AI models",
-        "All formats & variants",
-        "8K quality export",
-        "Unlimited bulk generation",
-        "Cloud storage (10GB)",
-        "No watermarks",
+        "1000 credits (33 generations)",
+        "Latest AI models",
+        "All premium features",
+        "8K export quality",
         "24/7 priority support",
-        "Custom prompts & styles",
-        "Advanced sharing",
-        "Team collaboration",
+        "90 days validity",
+        "Unlimited bulk generation",
+        "Custom styles",
         "API access",
-        "White-label options",
-        "Custom branding",
       ],
       limitations: [],
-      buttonText: "Go Premium",
+      buttonText: "Buy Credits",
       buttonClass: "bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white",
     },
   ];
+
+  const handlePlanSelection = (plan) => {
+    setPaymentPlan({
+      ...plan,
+      finalPrice: billingCycle === "yearly" ? plan.price.yearly : plan.price.monthly,
+      billingCycle: "onetime", // All credit purchases are one-time
+      totalAmount: billingCycle === "yearly" ? plan.price.yearly : plan.price.monthly,
+    });
+    setShowPayment(true);
+  };
+
+  const handlePaymentClose = () => {
+    setShowPayment(false);
+    setPaymentPlan(null);
+  };
+
+  const handlePaymentSuccess = () => {
+    setShowPayment(false);
+    setPaymentPlan(null);
+    // Redirect to dashboard with success message
+    window.location.href = "/dashboard?payment=success";
+  };
 
   const features = [
     {
@@ -182,14 +205,19 @@ const PricingPage = () => {
         {/* Hero Section */}
         <div className="text-center mb-16">
           <h1 className="text-5xl font-bold bg-gradient-to-r from-purple-400 via-blue-400 to-cyan-400 bg-clip-text text-transparent mb-6">
-            Choose Your Plan
+            Buy Credits
           </h1>
           <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Create stunning thumbnails that get clicks. Start free and scale as you grow.
+            Purchase credits to create stunning thumbnails. Each generation costs 30 credits and can create multiple thumbnails.
           </p>
+          <div className="bg-gradient-to-r from-purple-500/20 to-blue-500/20 border border-purple-500/30 rounded-lg px-6 py-3 inline-block">
+            <p className="text-purple-300 font-semibold">
+              💡 1 ₹ = 1 Credit | 30 Credits = 1 Generation
+            </p>
+          </div>
 
           {/* Billing Toggle */}
-          <div className="flex items-center justify-center mb-12">
+          <div className="flex items-center justify-center mb-12 mt-8">
             <div className="bg-muted rounded-lg p-1 flex">
               <button
                 onClick={() => setBillingCycle("monthly")}
@@ -199,7 +227,7 @@ const PricingPage = () => {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Monthly
+                Regular Price
               </button>
               <button
                 onClick={() => setBillingCycle("yearly")}
@@ -209,9 +237,9 @@ const PricingPage = () => {
                     : "text-gray-400 hover:text-white"
                 }`}
               >
-                Yearly
+                Bulk Discount
                 <span className="ml-2 px-2 py-1 bg-green-600 text-white text-xs rounded-full">
-                  Save 20%
+                  Save 10%
                 </span>
               </button>
             </div>
@@ -251,25 +279,26 @@ const PricingPage = () => {
               <div className="mb-6">
                 <div className="flex items-baseline">
                   <span className="text-4xl font-bold">
-                    ${billingCycle === "yearly" ? plan.price.yearly : plan.price.monthly}
+                    ₹{billingCycle === "yearly" ? plan.price.yearly : plan.price.monthly}
                   </span>
                   <span className="text-gray-400 ml-2">
-                    /{billingCycle === "yearly" ? "month" : "month"}
+                    for {plan.credits[billingCycle === "yearly" ? "yearly" : "monthly"]} credits
                   </span>
                 </div>
                 {billingCycle === "yearly" && plan.savings > 0 && (
                   <p className="text-green-400 text-sm mt-1">
-                    Save {plan.savings}% with yearly billing
+                    Save ₹{plan.price.monthly - plan.price.yearly} with bulk purchase
                   </p>
                 )}
-                {billingCycle === "yearly" && plan.price.yearly > 0 && (
-                  <p className="text-gray-400 text-sm">
-                    Billed annually (${plan.price.yearly * 12})
-                  </p>
-                )}
+                <p className="text-purple-400 text-sm mt-1">
+                  ≈ {Math.floor(plan.credits[billingCycle === "yearly" ? "yearly" : "monthly"] / 30)} generations
+                </p>
               </div>
 
-              <Button className={`w-full mb-6 ${plan.buttonClass}`}>
+              <Button 
+                className={`w-full mb-6 ${plan.buttonClass}`}
+                onClick={() => handlePlanSelection(plan)}
+              >
                 {plan.buttonText}
                 <ArrowRight className="h-4 w-4 ml-2" />
               </Button>
@@ -395,6 +424,15 @@ const PricingPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Razorpay Payment Modal */}
+      {showPayment && paymentPlan && (
+        <RazorpayPayment
+          plan={paymentPlan}
+          onClose={handlePaymentClose}
+          onSuccess={handlePaymentSuccess}
+        />
+      )}
 
       {/* Footer */}
       <div className="bg-gray-800/50 backdrop-blur-sm border-t border-gray-700 py-8">

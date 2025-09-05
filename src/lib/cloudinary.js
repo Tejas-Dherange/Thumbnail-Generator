@@ -75,65 +75,83 @@ export const getUserThumbnails = async (userId, limit = 50) => {
   try {
     console.log('Searching for thumbnails with userId:', userId);
     
-    // First, try to search for all thumbnails in the folder regardless of userId
-    console.log('Searching for all thumbnails in folder...');
-    const allThumbnailsResult = await cloudinaryV2.search
-      .expression('folder:thumbnail-generator')
-      .max_results(limit)
-      .with_field("context")
-      .execute();
+    if (!userId || userId === 'anonymous') {
+      console.log('No valid userId provided, returning empty results');
+      return {
+        success: true,
+        thumbnails: [],
+      };
+    }
     
-    console.log('All thumbnails search result:', allThumbnailsResult);
-    console.log('All thumbnails found:', allThumbnailsResult.resources?.length || 0);
+    // Search for thumbnails with specific userId in context
+    console.log('Searching for user-specific thumbnails...');
+    let userThumbnailsResult;
     
-    // If no thumbnails in folder, try searching without folder restriction
-    if (!allThumbnailsResult.resources || allThumbnailsResult.resources.length === 0) {
-      console.log('No thumbnails in folder, searching all resources with tags...');
-      const taggedResult = await cloudinaryV2.search
-        .expression('tags:thumbnail OR tags:generated')
+    try {
+      // Escape special characters in userId for Cloudinary search
+      const escapedUserId = userId.replace(/[_]/g, '\\_');
+      console.log('Original userId:', userId, 'Escaped userId:', escapedUserId);
+      
+      userThumbnailsResult = await cloudinaryV2.search
+        .expression(`folder:thumbnail-generator AND context.userId:"${userId}"`)
         .max_results(limit)
         .with_field("context")
         .execute();
-      
-      console.log('Tagged search result:', taggedResult);
-      
-      if (taggedResult.resources && taggedResult.resources.length > 0) {
-        allThumbnailsResult.resources = taggedResult.resources;
-      }
+        
+      console.log('User thumbnails search result:', userThumbnailsResult);
+      console.log('User thumbnails found:', userThumbnailsResult.resources?.length || 0);
+    } catch (searchError) {
+      console.error('Error with context search:', searchError);
+      // If the context search fails, fall back to broader search
+      userThumbnailsResult = { resources: [] };
     }
     
-    // If still no results, search for any images (for debugging)
-    if (!allThumbnailsResult.resources || allThumbnailsResult.resources.length === 0) {
-      console.log('No tagged resources, searching for recent images...');
-      const recentResult = await cloudinaryV2.search
-        .expression('resource_type:image')
-        .max_results(10)
+    // If no results with context filter, try a broader search but filter results
+    if (!userThumbnailsResult.resources || userThumbnailsResult.resources.length === 0) {
+      console.log('No thumbnails found with context filter, trying broader search...');
+      const allThumbnailsResult = await cloudinaryV2.search
+        .expression('folder:thumbnail-generator')
+        .max_results(limit * 2) // Get more to filter
         .with_field("context")
         .execute();
       
-      console.log('Recent images search result:', recentResult);
+      console.log('All thumbnails search result:', allThumbnailsResult);
       
-      if (recentResult.resources && recentResult.resources.length > 0) {
-        allThumbnailsResult.resources = recentResult.resources;
-      }
+      // Filter results by userId
+      const filteredResources = (allThumbnailsResult.resources || []).filter(resource => {
+        const resourceUserId = resource.context?.userId;
+        console.log(`Resource ${resource.public_id} userId: "${resourceUserId}", searching for: "${userId}"`);
+        return resourceUserId === userId;
+      });
+      
+      console.log('Filtered thumbnails for user:', filteredResources.length);
+      
+      // Show all available userIds for debugging
+      const allUserIds = [...new Set((allThumbnailsResult.resources || []).map(r => r.context?.userId).filter(Boolean))];
+      console.log('All userIds found in thumbnails:', allUserIds);
+      
+      userThumbnailsResult.resources = filteredResources.slice(0, limit);
     }
 
     return {
       success: true,
-      thumbnails: (allThumbnailsResult.resources || []).map(resource => ({
-        id: resource.public_id,
-        public_id: resource.public_id,
-        cloudinary_url: resource.secure_url,
-        url: resource.secure_url,
-        created_at: resource.created_at,
-        format: resource.context?.format === "vertical" ? "vertical" : "horizontal",
-        formatName: resource.context?.format === "vertical" ? "shorts" : "youtube",
-        variant: parseInt(resource.context?.variant || 1),
-        dimensions: `${resource.width}x${resource.height}`,
-        description: resource.context?.description || resource.public_id || "Generated thumbnail",
-        width: resource.width,
-        height: resource.height,
-      })),
+      thumbnails: (userThumbnailsResult.resources || [])
+        .map(resource => ({
+          id: resource.public_id,
+          public_id: resource.public_id,
+          cloudinary_url: resource.secure_url,
+          url: resource.secure_url,
+          created_at: resource.created_at,
+          format: resource.context?.format === "vertical" ? "vertical" : "horizontal",
+          formatName: resource.context?.format === "vertical" ? "shorts" : "youtube",
+          variant: parseInt(resource.context?.variant || 1),
+          dimensions: `${resource.width}x${resource.height}`,
+          description: resource.context?.description || resource.public_id || "Generated thumbnail",
+          width: resource.width,
+          height: resource.height,
+          userId: resource.context?.userId, // Include userId for verification
+        }))
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), // Sort by newest first
     };
   } catch (error) {
     console.error('Error fetching user thumbnails:', error);

@@ -14,7 +14,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useUser } from "@clerk/nextjs";
+import { SignOutButton, SignUpButton, useUser } from "@clerk/nextjs";
 
 export default function Home() {
   const { isSignedIn, user } = useUser();
@@ -144,7 +144,7 @@ export default function Home() {
                   </Button>
                 </Link>
               ) : (
-                <Link href="/sign-up">
+                <SignUpButton>
                   <Button
                     size="lg"
                     className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-4 text-lg rounded-xl shadow-2xl hover:shadow-purple-500/25 transform hover:scale-105 transition-all duration-300 border-0"
@@ -152,7 +152,7 @@ export default function Home() {
                     Start Creating
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
-                </Link>
+                  </SignUpButton>
               )}
               <Button
                 variant="outline"

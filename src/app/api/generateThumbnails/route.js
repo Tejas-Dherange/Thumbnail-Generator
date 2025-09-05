@@ -2,9 +2,13 @@ import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import { prisma } from "@/lib/prisma";
 
 // Use Node.js runtime for compatibility
 export const runtime = 'nodejs';
+
+// Credit cost per thumbnail generation
+const CREDITS_PER_GENERATION = 30;
 
 // Authorized email addresses for API access
 const AUTHORIZED_EMAILS = process.env.AUTHORIZED_MAILS ? 
@@ -110,6 +114,49 @@ export async function POST(request) {
       console.error('Error checking user email authorization:', emailCheckError);
       return NextResponse.json(
         { error: "Authorization check failed" },
+        { status: 500 }
+      );
+    }
+
+    // Check user credits before processing
+    try {
+      let dbUser = await prisma.user.findUnique({
+        where: { clerkUserId: session.userId },
+      });
+
+      // Create user if doesn't exist
+      if (!dbUser) {
+        const { clerkClient } = await import('@clerk/nextjs/server');
+        const client = await clerkClient();
+        const user = await client.users.getUser(session.userId);
+        
+        dbUser = await prisma.user.create({
+          data: {
+            clerkUserId: session.userId,
+            email: user.emailAddresses?.[0]?.emailAddress || null,
+            credits: 0, // New users start with 0 credits
+          },
+        });
+      }
+
+      // Check if user has enough credits
+      if (dbUser.credits < CREDITS_PER_GENERATION) {
+        return NextResponse.json(
+          { 
+            error: "Insufficient credits", 
+            required: CREDITS_PER_GENERATION,
+            available: dbUser.credits,
+            message: `You need ${CREDITS_PER_GENERATION} credits to generate a thumbnail. You have ${dbUser.credits} credits.`
+          },
+          { status: 402 } // Payment Required
+        );
+      }
+
+      console.log(`User has ${dbUser.credits} credits, proceeding with generation`);
+    } catch (creditCheckError) {
+      console.error('Error checking user credits:', creditCheckError);
+      return NextResponse.json(
+        { error: "Credit check failed" },
         { status: 500 }
       );
     }
@@ -295,6 +342,39 @@ export async function POST(request) {
       );
     }
 
+    // Deduct credits and log usage after successful generation
+    try {
+      await prisma.$transaction(async (tx) => {
+        // Deduct credits from user
+        await tx.user.update({
+          where: { clerkUserId: session.userId },
+          data: {
+            credits: { decrement: CREDITS_PER_GENERATION },
+          },
+        });
+
+        // Log the usage
+        const user = await tx.user.findUnique({
+          where: { clerkUserId: session.userId },
+        });
+
+        await tx.usageLog.create({
+          data: {
+            userId: user.id,
+            inputCount: generatedThumbnails.length,
+            creditsUsed: CREDITS_PER_GENERATION,
+            followUp: false,
+          },
+        });
+      });
+
+      console.log(`Successfully deducted ${CREDITS_PER_GENERATION} credits for user ${session.userId}`);
+    } catch (creditDeductionError) {
+      console.error('Error deducting credits:', creditDeductionError);
+      // Note: We don't return an error here because the thumbnails were generated successfully
+      // This is logged for manual credit adjustment if needed
+    }
+
     return NextResponse.json({
       success: true,
       thumbnails: generatedThumbnails,
@@ -310,6 +390,7 @@ export async function POST(request) {
         : "text",
       generatedFormats: ["horizontal"], // Only horizontal
       totalGenerated: generatedThumbnails.length,
+      creditsUsed: CREDITS_PER_GENERATION,
     });
   } catch (error) {
     console.error("Error in thumbnail generation:", error);

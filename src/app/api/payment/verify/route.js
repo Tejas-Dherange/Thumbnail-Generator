@@ -3,11 +3,7 @@ import Razorpay from "razorpay";
 import { auth } from "@clerk/nextjs/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
-
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+import config from "@/lib/config";
 
 export async function POST(request) {
   try {
@@ -20,6 +16,21 @@ export async function POST(request) {
         { status: 401 }
       );
     }
+
+    // Check if Razorpay credentials are available
+    if (!config.razorpay.isConfigured) {
+      console.error('Razorpay credentials missing for verification');
+      return NextResponse.json(
+        { error: "Payment verification service is not available" },
+        { status: 503 }
+      );
+    }
+
+    // Initialize Razorpay inside the function
+    const razorpay = new Razorpay({
+      key_id: config.razorpay.keyId,
+      key_secret: config.razorpay.keySecret,
+    });
 
     const { 
       razorpay_payment_id, 
@@ -37,7 +48,7 @@ export async function POST(request) {
     // Verify payment signature
     const body = razorpay_order_id + "|" + razorpay_payment_id;
     const expectedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .createHmac("sha256", config.razorpay.keySecret)
       .update(body.toString())
       .digest("hex");
 
@@ -153,4 +164,14 @@ export async function POST(request) {
       { status: 500 }
     );
   }
+}
+
+export async function GET() {
+  return NextResponse.json(
+    { 
+      error: "Method not allowed. Use POST to verify payments.",
+      allowedMethods: ["POST"]
+    },
+    { status: 405 }
+  );
 }

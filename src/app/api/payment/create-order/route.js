@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { auth } from "@clerk/nextjs/server";
-
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+import config from "@/lib/config";
 
 export async function POST(request) {
   try {
@@ -18,6 +14,24 @@ export async function POST(request) {
         { status: 401 }
       );
     }
+
+    // Check if Razorpay credentials are available
+    if (!config.razorpay.isConfigured) {
+      console.error('Razorpay credentials missing:', {
+        keyId: !!config.razorpay.keyId,
+        keySecret: !!config.razorpay.keySecret
+      });
+      return NextResponse.json(
+        { error: "Payment service is not available at the moment" },
+        { status: 503 }
+      );
+    }
+
+    // Initialize Razorpay inside the function
+    const razorpay = new Razorpay({
+      key_id: config.razorpay.keyId,
+      key_secret: config.razorpay.keySecret,
+    });
 
     const { planId, amount, currency = "INR" } = await request.json();
 
@@ -77,7 +91,7 @@ export async function POST(request) {
         name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
         email: user.emailAddresses?.[0]?.emailAddress || "",
       },
-      razorpayKeyId: process.env.RAZORPAY_KEY_ID,
+      razorpayKeyId: config.razorpay.keyId,
     });
   } catch (error) {
     console.error("Error creating Razorpay order:", error);
@@ -86,4 +100,14 @@ export async function POST(request) {
       { status: 500 }
     );
   }
+}
+
+export async function GET() {
+  return NextResponse.json(
+    { 
+      error: "Method not allowed. Use POST to create payment orders.",
+      allowedMethods: ["POST"]
+    },
+    { status: 405 }
+  );
 }

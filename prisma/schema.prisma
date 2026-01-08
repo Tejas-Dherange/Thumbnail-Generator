@@ -19,30 +19,54 @@ model User {
   id              String          @id @default(cuid())
   clerkUserId     String          @unique
   email           String?         @unique
+  
+  // Authorization & Status
+  role            String          @default("USER") // "USER", "ADMIN", "MODERATOR"
+  isActive        Boolean         @default(true)
+  
+  // Credits & Subscriptions
   credits         Int             @default(0)
   subscription    Subscription?
+  
+  // Relations
   transactions    Transaction[]
   usages          UsageLog[]
+  
+  // Metadata & Tracking
+  lastLoginAt     DateTime?
+  metadata        Json?           // Extensible metadata field
+  
+  // Soft Delete
+  deletedAt       DateTime?
+  
+  // Timestamps
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  
+  @@index([role, isActive])
+  @@index([email])
+  @@index([deletedAt])
 }
 
 model Subscription {
   id              String    @id @default(cuid())
   userId          String    @unique
-  user            User      @relation(fields: [userId], references: [id])
-  plan            String    // "basic", "pro", etc.
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan            String    // "basic", "pro", "premium"
   status          String    // "active", "inactive", "canceled"
   creditsPerMonth Int
   renewAt         DateTime
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+  
+  @@index([status, renewAt])
+  @@index([renewAt])
 }
 
 model Transaction {
   id              String    @id @default(cuid())
   userId          String
-  user            User      @relation(fields: [userId], references: [id])
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // Razorpay fields
   razorpayOrderId String?   // Order ID from Razorpay
@@ -53,15 +77,22 @@ model Transaction {
   creditsBought   Int
   status          String    // "created", "success", "failed"
   createdAt       DateTime  @default(now())
+  
+  @@index([userId, status])
+  @@index([createdAt])
+  @@index([razorpayOrderId])
 }
 
 model UsageLog {
   id              String    @id @default(cuid())
   userId          String
-  user            User      @relation(fields: [userId], references: [id])
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   imageId         String?
   inputCount      Int
   creditsUsed     Int
   followUp        Boolean   @default(false)
   createdAt       DateTime  @default(now())
+  
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }

@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Updated configuration for Next.js 15 with @napi-rs/image
-  serverExternalPackages: ['@napi-rs/image'],
+   serverExternalPackages: ['@napi-rs/image'],
   
   // Ensure @napi-rs/image can be properly bundled
   webpack: (config, { isServer }) => {

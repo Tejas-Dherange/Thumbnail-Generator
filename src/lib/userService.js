@@ -2,18 +2,23 @@ import prisma from './prisma.js';
 
 export class UserService {
   // Create or get user by Clerk ID
-  static async upsertUser(clerkUserId, email = null) {
+  static async upsertUser(clerkUserId, email = null, metadata = {}) {
     try {
       const user = await prisma.user.upsert({
         where: { clerkUserId },
         update: {
           email: email || undefined,
+          lastLoginAt: new Date(),
           updatedAt: new Date(),
         },
         create: {
           clerkUserId,
           email,
           credits: 2, // Starting credits for new users
+          role: 'USER', // Default role
+          isActive: true,
+          lastLoginAt: new Date(),
+          metadata,
         },
         include: {
           subscription: true,
@@ -26,11 +31,14 @@ export class UserService {
     }
   }
 
-  // Get user by Clerk ID
-  static async getUserByClerkId(clerkUserId) {
+  // Get user by Clerk ID (excludes soft-deleted users)
+  static async getUserByClerkId(clerkUserId, includeDeleted = false) {
     try {
       const user = await prisma.user.findUnique({
-        where: { clerkUserId },
+        where: { 
+          clerkUserId,
+          ...(includeDeleted ? {} : { deletedAt: null }),
+        },
         include: {
           subscription: true,
           usages: {
@@ -246,6 +254,148 @@ export class UserService {
     } catch (error) {
       console.error('Error updating subscription:', error);
       throw error;
+    }
+  }
+
+  // ============================================================================
+  // NEW METHODS FOR RBAC AND ROLE MANAGEMENT
+  // ============================================================================
+
+  // Get user by role (excludes soft-deleted users)
+  static async getUsersByRole(role) {
+    try {
+      const users = await prisma.user.findMany({
+        where: {
+          role,
+          deletedAt: null,
+          isActive: true,
+        },
+        include: {
+          subscription: true,
+        },
+      });
+      return users;
+    } catch (error) {
+      console.error('Error getting users by role:', error);
+      throw error;
+    }
+  }
+
+  // Update user role (admin action)
+  static async updateUserRole(clerkUserId, newRole) {
+    try {
+      const validRoles = ['USER', 'ADMIN', 'MODERATOR'];
+      if (!validRoles.includes(newRole)) {
+        throw new Error(`Invalid role. Must be one of: ${validRoles.join(', ')}`);
+      }
+
+      const user = await prisma.user.update({
+        where: { clerkUserId },
+        data: { role: newRole },
+      });
+      return user;
+    } catch (error) {
+      console.error('Error updating user role:', error);
+      throw error;
+    }
+  }
+
+  // Soft delete user (GDPR compliance)
+  static async softDeleteUser(clerkUserId) {
+    try {
+      const user = await prisma.user.update({
+        where: { clerkUserId },
+        data: {
+          deletedAt: new Date(),
+          isActive: false,
+        },
+      });
+      return user;
+    } catch (error) {
+      console.error('Error soft deleting user:', error);
+      throw error;
+    }
+  }
+
+  // Update user metadata
+  static async updateUserMetadata(clerkUserId, metadata) {
+    try {
+      const user = await prisma.user.update({
+        where: { clerkUserId },
+        data: { metadata },
+      });
+      return user;
+    } catch (error) {
+      console.error('Error updating user metadata:', error);
+      throw error;
+    }
+  }
+
+  // ============================================================================
+  // ATOMIC CREDIT DEDUCTION (Fixes Race Condition Bug #1)
+  // ============================================================================
+
+  /**
+   * Atomically deduct credits from user account
+   * This method prevents race conditions by using Prisma's atomic operations
+   * 
+   * @param {string} clerkUserId - Clerk user ID
+   * @param {number} creditsToDeduct - Amount of credits to deduct
+   * @returns {Promise<{success: boolean, newBalance: number, error?: string}>}
+   */
+  static async deductCreditsAtomic(clerkUserId, creditsToDeduct) {
+    try {
+      // First get user's internal ID and current credits
+      const user = await prisma.user.findUnique({
+        where: { clerkUserId },
+        select: { id: true, credits: true },
+      });
+
+      if (!user) {
+        return { success: false, error: 'User not found' };
+      }
+
+      // Check if user has enough credits
+      if (user.credits < creditsToDeduct) {
+        return {
+          success: false,
+          error: 'Insufficient credits',
+          currentBalance: user.credits,
+          required: creditsToDeduct,
+        };
+      }
+
+      // Atomic update with optimistic locking
+      // This will fail if another request modifies credits simultaneously
+      const updatedUser = await prisma.user.updateMany({
+        where: {
+          clerkUserId,
+          credits: { gte: creditsToDeduct }, // Only update if credits still sufficient
+        },
+        data: {
+          credits: { decrement: creditsToDeduct },
+        },
+      });
+
+      // Check if update was successful
+      if (updatedUser.count === 0) {
+        // Another request modified the credits, retry or fail
+        return { success: false, error: 'Credit deduction failed - concurrent modification' };
+      }
+
+      // Get updated balance
+      const finalUser = await prisma.user.findUnique({
+        where: { clerkUserId },
+        select: { credits: true },
+      });
+
+      return {
+        success: true,
+        newBalance: finalUser.credits,
+      };
+    } catch (error) {
+      console.error('Error deducting credits:', error);
+      return { success: false, error: error.message };
     }
   }
 }

@@ -1,30 +1,62 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { PrismaClient } from '@/generated/prisma';
 
-// Define protected routes that require authentication
+const prisma = new PrismaClient();
+
+// Define protected routes that require authentication (any user)
 const isProtectedRoute = createRouteMatcher([
   '/dashboard(.*)',
   '/api/savedThumbnails',
   '/api/usage',
+  '/api/generateThumbnails',
+  '/api/user(.*)',
 ]);
 
-// Define dashboard routes that require email authorization
-const isDashboardRoute = createRouteMatcher(['/dashboard(.*)']);
+// Define routes that require ADMIN or MODERATOR role ONLY
+const isAdminRoute = createRouteMatcher([
+  '/dashboard/admin(.*)',  // Only /dashboard/admin/* requires admin
+  '/api/admin(.*)',
+]);
 
-// Define API routes that require email authorization
-const isRestrictedAPIRoute = createRouteMatcher(['/api/savedThumbnails']);
+// Simple in-memory cache for user roles (1 minute TTL)
+const roleCache = new Map<string, { role: string; timestamp: number }>();
+const CACHE_TTL = 60 * 1000; // 1 minute
 
-// Authorized email addresses for dashboard access
-const AUTHORIZED_EMAILS = process.env.AUTHORIZED_MAILS ? 
-  process.env.AUTHORIZED_MAILS.split(',').map(email => email.toLowerCase().trim()) : 
-  ['tejudherange2182@gmail.com', 'tejasdherange0099@gmail.com'];
+async function getUserRole(clerkUserId: string): Promise<string | null> {
+  // Check cache first
+  const cached = roleCache.get(clerkUserId);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    return cached.role;
+  }
+
+  try {
+    // Query database for user role
+    const user = await prisma.user.findUnique({
+      where: { clerkUserId },
+      select: { role: true, isActive: true, deletedAt: true },
+    });
+
+    if (!user || user.deletedAt || !user.isActive) {
+      return null;
+    }
+
+    // Cache the role
+    roleCache.set(clerkUserId, { role: user.role, timestamp: Date.now() });
+
+    return user.role;
+  } catch (error) {
+    console.error('Error fetching user role:', error);
+    return null;
+  }
+}
 
 export default clerkMiddleware(async (auth, req) => {
   // Skip middleware for sign-out related paths
-  if (req.nextUrl.pathname.includes('/api/auth/signout') || 
-      req.nextUrl.pathname.includes('/sign-out') ||
-      req.nextUrl.searchParams.has('__clerk_handshake') ||
-      req.nextUrl.searchParams.has('__clerk_db_jwt')) {
+  if (req.nextUrl.pathname.includes('/api/auth/signout') ||
+    req.nextUrl.pathname.includes('/sign-out') ||
+    req.nextUrl.searchParams.has('__clerk_handshake') ||
+    req.nextUrl.searchParams.has('__clerk_db_jwt')) {
     return NextResponse.next();
   }
 
@@ -32,7 +64,7 @@ export default clerkMiddleware(async (auth, req) => {
   if (isProtectedRoute(req)) {
     try {
       const session = await auth();
-      
+
       // If user is not authenticated, redirect to sign-in
       if (!session.userId) {
         const signInUrl = new URL('/sign-in', req.url);
@@ -40,56 +72,35 @@ export default clerkMiddleware(async (auth, req) => {
         return NextResponse.redirect(signInUrl);
       }
 
-      // Additional check for dashboard routes AND restricted API routes
-      if (isDashboardRoute(req) || isRestrictedAPIRoute(req)) {
-        try {
-          // Import clerkClient dynamically to avoid edge runtime issues
-          const { clerkClient } = await import('@clerk/nextjs/server');
-          const client = await clerkClient();
-          const user = await client.users.getUser(session.userId);
+      // Additional role check ONLY for admin routes
+      if (isAdminRoute(req)) {
+        const userRole = await getUserRole(session.userId);
 
-          if (!user) {
-            if (isDashboardRoute(req)) {
-              const signInUrl = new URL('/sign-in', req.url);
-              return NextResponse.redirect(signInUrl);
-            } else {
-              return NextResponse.json({ error: "User not found" }, { status: 401 });
-            }
-          }
+        if (!userRole) {
+          // User not found, inactive, or deleted
+          const homeUrl = new URL('/', req.url);
+          return NextResponse.redirect(homeUrl);
+        }
 
-          // Get the primary email address
-          const userEmail = user.emailAddresses?.[0]?.emailAddress;
-
-          // Check if user email is in the authorized list
-          if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
-            if (isDashboardRoute(req)) {
-              const homeUrl = new URL('/', req.url);
-              return NextResponse.redirect(homeUrl);
-            } else {
-              return NextResponse.json({ 
-                error: "Access restricted to authorized users only" 
-              }, { status: 403 });
-            }
-          }
-        } catch (error) {
-          console.error('Error checking user authorization:', error);
-          if (isDashboardRoute(req)) {
-            const homeUrl = new URL('/', req.url);
-            return NextResponse.redirect(homeUrl);
-          } else {
-            return NextResponse.json({ 
-              error: "Authorization check failed" 
-            }, { status: 500 });
-          }
+        // Check if user has required role (ADMIN or MODERATOR)
+        if (userRole !== 'ADMIN' && userRole !== 'MODERATOR') {
+          const unauthorizedUrl = new URL('/unauthorized', req.url);
+          return NextResponse.redirect(unauthorizedUrl);
         }
       }
     } catch (error) {
       console.error('Middleware auth error:', error);
-      // If there's any auth error, just continue without blocking
-      return NextResponse.next();
+      // If there's any auth error, deny access for security
+      if (isAdminRoute(req)) {
+        const homeUrl = new URL('/', req.url);
+        return NextResponse.redirect(homeUrl);
+      }
+      return NextResponse.json({
+        error: "Authorization check failed"
+      }, { status: 500 });
     }
   }
-  
+
   return NextResponse.next();
 });
 

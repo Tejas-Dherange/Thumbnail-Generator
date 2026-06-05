@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { GoogleGenAI, Modality } from "@google/genai";
 import { NextResponse } from "next/server";
 

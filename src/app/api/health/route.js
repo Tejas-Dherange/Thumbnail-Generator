@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 /**
  * Health Check API Endpoint
  * Monitors application and dependency health

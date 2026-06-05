@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { NextResponse } from "next/server";
 import { getUserThumbnails, deleteThumbnail } from "@/lib/cloudinary";
 import { auth } from "@clerk/nextjs/server";

@@ -4,6 +4,8 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import config from "@/lib/config";
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(request) {
   try {
     // Get authenticated user

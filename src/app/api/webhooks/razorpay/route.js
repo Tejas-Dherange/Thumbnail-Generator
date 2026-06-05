@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 /**
  * Razorpay Webhook Handler
  * Handles payment events from Razorpay

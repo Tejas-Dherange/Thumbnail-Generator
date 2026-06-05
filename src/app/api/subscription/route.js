@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 
 // This would typically connect to your payment processor (Stripe, PayPal, etc.)

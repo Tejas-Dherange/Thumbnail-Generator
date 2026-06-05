@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { GoogleGenAI, Modality } from "@google/genai";
 import { NextResponse } from "next/server";
 
@@ -68,7 +69,7 @@ export async function POST(request) {
     }
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash-image-preview",
+      model: "gemini-3-pro-image-preview",
       contents: promptArray,
     });
 

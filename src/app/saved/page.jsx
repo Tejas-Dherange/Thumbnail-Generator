@@ -5,58 +5,47 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 
+const GOLD="oklch(0.879 0.169 91.605)";const DARK="#0a0805";
+
 export default function SavedThumbnailsPage() {
   const { user, isLoaded } = useUser();
   const router = useRouter();
 
-  // Authorized email addresses
-  const AUTHORIZED_EMAILS = process.env.NEXT_PUBLIC_AUTHORIZED_MAILS ? 
-    process.env.NEXT_PUBLIC_AUTHORIZED_MAILS.split(',').map(email => email.toLowerCase().trim()) : 
-    ['tejudherange2182@gmail.com', 'tejasdherange0099@gmail.com'];
+  const AUTHORIZED_EMAILS = process.env.NEXT_PUBLIC_AUTHORIZED_MAILS
+    ? process.env.NEXT_PUBLIC_AUTHORIZED_MAILS.split(",").map(e=>e.toLowerCase().trim())
+    : ["tejudherange2182@gmail.com","tejasdherange0099@gmail.com"];
 
-  // Check authorization
-  useEffect(() => {
-    if (isLoaded) {
-      if (!user) {
-        router.push('/sign-in');
-        return;
-      }
-      
-      const userEmail = user.emailAddresses?.[0]?.emailAddress;
-      if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
-        router.push('/unauthorized');
-        return;
-      }
+  useEffect(()=>{
+    if(isLoaded){
+      if(!user){router.push("/sign-in");return;}
+      const email=user.emailAddresses?.[0]?.emailAddress;
+      if(!email||!AUTHORIZED_EMAILS.includes(email.toLowerCase()))router.push("/unauthorized");
     }
-  }, [isLoaded, user, router]);
+  },[isLoaded,user,router]);
 
-  // Loading state
-  if (!isLoaded || !user) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+  if(!isLoaded||!user){
+    return(
+      <div className="min-h-screen flex items-center justify-center" style={{background:DARK}}>
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-purple-400" />
-          <p className="text-muted-foreground">Loading...</p>
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" style={{color:GOLD}}/>
+          <p style={{color:"#a1a1a1"}}>Loading...</p>
         </div>
       </div>
     );
   }
 
-  // Check authorization
-  const userEmail = user.emailAddresses?.[0]?.emailAddress;
-  if (!userEmail || !AUTHORIZED_EMAILS.includes(userEmail.toLowerCase())) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-muted-foreground">Access denied. Redirecting...</p>
-        </div>
+  const email=user.emailAddresses?.[0]?.emailAddress;
+  if(!email||!AUTHORIZED_EMAILS.includes(email.toLowerCase())){
+    return(
+      <div className="min-h-screen flex items-center justify-center" style={{background:DARK}}>
+        <p style={{color:"#a1a1a1"}}>Access denied. Redirecting...</p>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-background pt-20">
-      <SavedThumbnails />
+  return(
+    <div className="min-h-screen pt-20" style={{background:DARK}}>
+      <SavedThumbnails/>
     </div>
   );
 }

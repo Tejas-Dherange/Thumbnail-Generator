@@ -314,12 +314,12 @@ export default function Home() {
                 animation: `fadeInUp 0.6s ease-out ${index * 0.1}s both`,
               }}
             >
-              <div className="relative aspect-video overflow-hidden">
+              <div className="relative aspect-video overflow-hidden ">
                 <Image
                   src={thumb.image}
                   alt={thumb.title}
                   fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-110"
+                  className="object-cover  transition-transform duration-500 group-hover:scale-110"
                   sizes="(max-width: 768px) 100vw, 33vw"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
@@ -332,10 +332,7 @@ export default function Home() {
                   </div>
                 </div>
               </div>
-              <div className="p-4">
-                <p className="font-semibold text-sm">{thumb.title}</p>
-                <p className="text-xs mt-1" style={{ color: MUTED }}>{thumb.category}</p>
-              </div>
+             
             </div>
           ))}
         </div>

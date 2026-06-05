@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import Razorpay from "razorpay";
 import { auth } from "@clerk/nextjs/server";
 import config from "@/lib/config";
 
@@ -27,8 +26,9 @@ export async function POST(request) {
       );
     }
 
-    // Initialize Razorpay inside the function
-    const razorpay = new Razorpay({
+    // Lazy-load Razorpay at request time (avoids build-time crash when env vars are absent)
+    const RazorpaySDK = (await import("razorpay")).default;
+    const razorpay = new RazorpaySDK({
       key_id: config.razorpay.keyId,
       key_secret: config.razorpay.keySecret,
     });

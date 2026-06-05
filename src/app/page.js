@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { SignUpButton, useUser } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import {
   ArrowRight,
@@ -11,401 +13,214 @@ import {
   Star,
   Play,
   Eye,
-  TrendingUp,
+  Layers,
+  Move,
+  Palette,
+  FileArchive,
+  Rocket,
+  Clapperboard,
 } from "lucide-react";
-import Link from "next/link";
-import { SignOutButton, SignUpButton, useUser } from "@clerk/nextjs";
+
+/* ─── Brand colour tokens (matches globals.css) ─── */
+const GOLD   = "oklch(0.879 0.169 91.605)";
+const AMBER  = "oklch(0.828 0.189 84.429)";
+const ORANGE = "oklch(0.769 0.188 70.08)";
+const DEEP   = "oklch(0.681 0.162 75.834)";
+const DARK   = "#0a0805";
+const SURFACE = "oklch(0.205 0 0)";
+const MUTED  = "#a1a1a1";
 
 export default function Home() {
-  const { isSignedIn, user } = useUser();
+  const { isSignedIn } = useUser();
 
-  // Example thumbnail data - showcasing YouTube-specific features
   const exampleThumbnails = [
-    
-    {
-      id: 1,
-      title: "Tech channel - High Energy",
-      category: "Technology • Horizontal + Vertical",
-      format: "Both formats",
-      image: "/thumbnails/image.png",
-    },
-    {
-      id: 2,
-      title: "Tech channel - High Energy",
-      category: "Technology • Horizontal + Vertical",
-      format: "Both formats",
-      image: "/thumbnails/mythumb.png",
-    },
-    {
-      id: 3,
-      title: "Tech Review - Minimalist",
-      category: "Technology • AI Enhanced",
-      views: "3.1M",
-      format: "Split screen",
-      image: "/thumbnails/thumb3.png",
-    },
-    {
-      id: 4,
-      title: "Travel Vlog - Dramatic",
-      category: "Travel • Shorts Ready",
-      views: "950K",
-      format: "9:16 vertical",
-      image: "/thumbnails/thumb4.png",
-    },
-    {
-      id: 5,
-      title: "Fitness Tips - Motivational",
-      category: "Health • Target Audience",
-      views: "1.2M",
-      format: "16:9 standard",
-      image: "/thumbnails/thumb5.png",
-    },
-    {
-      id: 6,
-      title: "Business Guide - Clean",
-      category: "Business • Professional",
-      views: "750K",
-      format: "Multi-format",
-      image: "/thumbnails/thumb6.png",
-    },
+    { id: 1, title: "Tech channel – High Energy",   category: "Technology • Horizontal + Vertical", image: "/thumbnails/image.png"   },
+    { id: 2, title: "Tech channel – High Energy",   category: "Technology • Horizontal + Vertical", image: "/thumbnails/mythumb.png" },
+    { id: 3, title: "Tech Review – Minimalist",      category: "Technology • AI Enhanced",           image: "/thumbnails/thumb3.png" },
+    { id: 4, title: "Travel Vlog – Dramatic",        category: "Travel • Shorts Ready",              image: "/thumbnails/thumb4.png" },
+    { id: 5, title: "Fitness Tips – Motivational",   category: "Health • Target Audience",           image: "/thumbnails/thumb5.png" },
+    { id: 6, title: "Business Guide – Clean",        category: "Business • Professional",            image: "/thumbnails/thumb6.png" },
+  ];
+
+  const features = [
+    { icon: Sparkles,    title: "YouTube-Optimized AI",  desc: "Advanced AI crafts thumbnails engineered for YouTube success with questionnaire-driven prompts.",                       gradient: `from-[${GOLD}] to-[${DEEP}]`  },
+    { icon: Layers,      title: "Multiple Formats",       desc: "Generate both horizontal (YouTube) and vertical (Shorts/Reels) thumbnails simultaneously.",                             gradient: `from-[${AMBER}] to-[${DEEP}]` },
+    { icon: Move,        title: "Smart Placement",        desc: "Choose exactly where your photo appears: left, right, center, background or split-screen.",                              gradient: `from-[${GOLD}] to-[${AMBER}]`  },
+    { icon: Users,       title: "Audience Targeting",     desc: "Tailored designs for different age groups and video types — gaming, tutorials, vlogs, reviews.",                         gradient: `from-[${DEEP}] to-[${GOLD}]`  },
+    { icon: Palette,     title: "Mood & Style Control",   desc: "Six distinct moods from exciting to minimalist, ensuring your thumbnail matches your vibe.",                             gradient: `from-[${AMBER}] to-[${GOLD}]`  },
+    { icon: FileArchive, title: "ZIP Downloads",          desc: "Download individual thumbnails or grab every format in a single convenient ZIP file.",                                    gradient: `from-[${DEEP}] to-[${AMBER}]` },
+  ];
+
+  const stats = [
+    { number: "50K+", label: "Thumbnails created"  },
+    { number: "2.5x", label: "Average CTR boost"   },
+    { number: "10s",  label: "Generation time"     },
+    { number: "4.9",  label: "Creator rating"      },
   ];
 
   return (
-    <main className="min-h-screen bg-background text-foreground overflow-hidden">
-      {/* Animated Background Elements */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl animate-pulse"></div>
-        <div
-          className="absolute top-1/2 -left-40 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl animate-pulse"
-          style={{ animationDelay: "2s" }}
-        ></div>
-        <div
-          className="absolute bottom-20 right-1/4 w-60 h-60 bg-pink-500/10 rounded-full blur-3xl animate-pulse"
-          style={{ animationDelay: "4s" }}
-        ></div>
-      </div>
-
-      {/* Hero Section */}
-      <section className="relative px-6 lg:px-8 py-20 lg:py-32 pt-32">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center">
-            {/* Animated Logo */}
-            <div className="flex justify-center mb-8">
-              <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full blur-2xl opacity-30 group-hover:opacity-50 transition-opacity duration-500"></div>
-                <div className="relative bg-card border border-border p-6 rounded-full shadow-2xl transform hover:scale-110 transition-all duration-500 hover:shadow-purple-500/25">
-                  <Sparkles className="h-10 w-10 animate-pulse text-purple-400" />
-                </div>
-              </div>
-            </div>
-
-            <h1 className="text-5xl font-bold tracking-tight sm:text-6xl lg:text-6xl mb-6">
-              <span className=" animate-fadeInUp">Create</span>{" "}
-              <span
-                className=" animate-fadeInUp"
-                style={{ animationDelay: "0.2s" }}
-              >
-                <span className="pr-3">YouTube</span>
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-purple-400 to-blue-600 animate-gradient-x">
-                  Thumbnails
-                </span>
-              </span>
-              <br />
-              <span
-                className="inline-block text-muted-foreground animate-fadeInUp"
-                style={{ animationDelay: "0.6s" }}
-              >
-                That Get Clicks
-              </span>
-            </h1>
-
-            <p
-              className="mt-6 text-xl leading-8 text-muted-foreground max-w-3xl mx-auto animate-fadeInUp"
-              style={{ animationDelay: "0.8s" }}
-            >
-              Upload your photo, answer a few questions about your video, and
-              watch AI create professional thumbnails for YouTube, Shorts, and
-              Reels. Choose photo placement, target audience, and download in
-              any format.
-            </p>
-
-            <div
-              className="mt-12 flex items-center justify-center gap-x-6 animate-fadeInUp"
-              style={{ animationDelay: "1s" }}
-            >
-              {isSignedIn ? (
-                <Link href="/dashboard">
-                  <Button
-                    size="lg"
-                    className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-4 text-lg rounded-xl shadow-2xl hover:shadow-purple-500/25 transform hover:scale-105 transition-all duration-300 border-0"
-                  >
-                    Go to Dashboard
-                    <ArrowRight className="ml-2 h-5 w-5" />
-                  </Button>
-                </Link>
-              ) : (
-                <SignUpButton>
-                  <Button
-                    size="lg"
-                    className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-4 text-lg rounded-xl shadow-2xl hover:shadow-purple-500/25 transform hover:scale-105 transition-all duration-300 border-0"
-                  >
-                    Start Creating
-                    <ArrowRight className="ml-2 h-5 w-5" />
-                  </Button>
-                  </SignUpButton>
-              )}
-              <Button
-                variant="outline"
-                size="lg"
-                className="border-border text-muted-foreground hover:bg-muted hover:text-foreground px-8 py-4 text-lg rounded-xl backdrop-blur-sm"
-              >
-                <Play className="mr-2 h-5 w-5" />
-                Watch Demo
-              </Button>
-            </div>
-
-            <div
-              className="mt-16 flex items-center justify-center gap-8 text-sm text-muted-foreground animate-fadeInUp"
-              style={{ animationDelay: "1.2s" }}
-            >
-              <div className="flex items-center gap-2 bg-muted/30 px-4 py-2 rounded-full backdrop-blur-sm">
-                <Star className="h-4 w-4 fill-current text-yellow-400" />
-                <span>Free to start</span>
-              </div>
-              <div className="flex items-center gap-2 bg-muted/30 px-4 py-2 rounded-full backdrop-blur-sm">
-                <Zap className="h-4 w-4 text-blue-400" />
-                <span>Instant generation</span>
-              </div>
-              <div className="flex items-center gap-2 bg-muted/30 px-4 py-2 rounded-full backdrop-blur-sm">
-                <Download className="h-4 w-4 text-green-400" />
-                <span>HD downloads</span>
-              </div>
-            </div>
-          </div>
+    <main
+      className="min-h-screen overflow-hidden"
+      style={{ background: DARK, color: "#f5f5f5" }}
+    >
+      {/* ══════════ HERO ══════════ */}
+      <section className="relative px-6 lg:px-8 pt-24 pb-20 overflow-hidden">
+        {/* Ambient orbs */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="size-[28rem] blur-[120px] animate-pulse rounded-full absolute -right-32 -top-40"
+            style={{ background: `${ORANGE}/25` }} />
+          <div className="size-[26rem] blur-[120px] animate-pulse rounded-full absolute -left-40 top-1/3"
+            style={{ background: `${AMBER}/20` }} />
+          <div className="size-80 blur-[120px] animate-pulse rounded-full absolute bottom-10 right-1/3"
+            style={{ background: `${GOLD}/15` }} />
         </div>
-      </section>
 
-      {/* Example Thumbnails Showcase */}
-      <section className="py-20 relative">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold tracking-tight sm:text-5xl mb-6">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">
-                AI-Generated Examples
-              </span>
-            </h2>
-            <p className="text-xl text-muted-foreground">
-              See what our AI can create for your content
-            </p>
+        <div className="relative max-w-7xl mx-auto text-center">
+          {/* Badge */}
+          <div
+            className="inline-flex backdrop-blur rounded-full text-sm mb-8 px-4 py-2 items-center gap-2"
+            style={{
+              background: `${SURFACE}/60`,
+              border: `1px solid ${GOLD}/18`,
+              color: MUTED,
+            }}
+          >
+            <span className="relative flex size-2">
+              <span className="inline-flex animate-ping rounded-full absolute w-full h-full opacity-75"
+                style={{ background: GOLD }} />
+              <span className="relative inline-flex size-2 rounded-full" style={{ background: GOLD }} />
+            </span>
+            AI-Powered Thumbnail Studio · v2.0 just dropped
           </div>
 
-          {/* Thumbnail Grid with Animations */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {exampleThumbnails.map((thumbnail, index) => (
-              <div
-                key={thumbnail.id}
-                className="group relative bg-card rounded-2xl overflow-hidden shadow-2xl hover:shadow-purple-500/20 transform hover:scale-105 transition-all duration-500 border border-border"
-                style={{
-                  animation: `fadeInUp 0.6s ease-out ${index * 0.1}s both`,
-                }}
-              >
-                {/* Thumbnail Image */}
-                <div className="relative aspect-video overflow-hidden">
-                  <Image
-                    src={thumbnail.image}
-                    alt={thumbnail.title}
-                    fill
-                    className="object-cover transition-transform duration-300 group-hover:scale-110"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  />
+          {/* Headline */}
+          <h1 className="max-w-4xl font-bold text-5xl sm:text-6xl leading-tight tracking-tight mx-auto mb-6">
+            Create scroll-stopping{" "}
+            <span
+              className="text-transparent bg-clip-text animate-gradient-x"
+              style={{ backgroundImage: `linear-gradient(to right, ${GOLD}, ${AMBER}, ${DEEP})` }}
+            >
+              YouTube thumbnails
+            </span>{" "}
+            <span style={{ color: MUTED }}>that actually get clicks</span>
+          </h1>
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+          <p className="max-w-2xl text-lg leading-8 mx-auto mb-10" style={{ color: MUTED }}>
+            Upload your photo, answer a few questions about your video, and watch AI
+            create professional thumbnails for YouTube, Shorts, and Reels.
+          </p>
 
-                  {/* Hover Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-purple-600/20 to-blue-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                    <div className="bg-white/20 backdrop-blur-sm rounded-full p-4 transform scale-90 group-hover:scale-100 transition-transform duration-300">
-                      <Eye className="h-6 w-6 text-white" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Shine Effect */}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                  <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-transparent via-white/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Featured Thumbnails Section */}
-          <div className="mt-16 text-center">
-            <h3 className="text-2xl font-bold mb-8">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">
-                Featured Vertical Formats
-              </span>
-            </h3>
-            <div className="flex justify-center gap-8 flex-wrap">
-              {/* First Featured Thumbnail */}
-              <div className="group relative bg-card rounded-2xl overflow-hidden shadow-2xl hover:shadow-purple-500/20 transform hover:scale-105 transition-all duration-500 border border-border max-w-sm w-full">
-                {/* 9:16 Aspect Ratio Container */}
-                <div className="relative w-full" style={{ aspectRatio: '9/16' }}>
-                  <Image
-                    src="/thumbnails/thumb7.png"
-                    alt="YouTube Tutorial - Comprehensive"
-                    fill
-                    className="object-cover transition-transform duration-300 group-hover:scale-110"
-                    sizes="(max-width: 468px) 40vw, 272px"
-                  />
-                  
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
-                  
-                  {/* Hover Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-purple-600/20 to-blue-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                    <div className="bg-white/20 backdrop-blur-sm rounded-full p-4 transform scale-90 group-hover:scale-100 transition-transform duration-300">
-                      <Eye className="h-6 w-6 text-white" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Content Overlay */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
-                  <h4 className="text-sm font-semibold text-white mb-1">Education Tutorial</h4>
-                  <div className="flex items-center gap-2 text-xs text-gray-300">
-                    <span className="bg-red-600/20 text-red-300 px-2 py-1 rounded-full border border-red-500/30">
-                      9:16 Format
-                    </span>
-                  </div>
-                </div>
-
-                {/* Shine Effect */}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                  <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-transparent via-white/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-                </div>
-              </div>
-
-              {/* Second Featured Thumbnail */}
-
-              
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-20 relative">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold tracking-tight sm:text-5xl mb-6">
-              Everything you need to create
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">
-                amazing thumbnails
-              </span>
-            </h2>
-            <p className="text-xl text-muted-foreground">
-              Powerful AI technology meets intuitive design tools
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[
-              {
-                icon: Sparkles,
-                title: "YouTube-Optimized AI",
-                description:
-                  "Advanced AI creates thumbnails specifically designed for YouTube success with questionnaire-driven prompts.",
-                gradient: "from-red-600 to-pink-600",
-              },
-              {
-                icon: Zap,
-                title: "Multiple Formats",
-                description:
-                  "Generate both horizontal (YouTube) and vertical (Shorts/Reels) thumbnails simultaneously.",
-                gradient: "from-blue-600 to-cyan-600",
-              },
-              {
-                icon: Download,
-                title: "Smart Placement",
-                description:
-                  "Choose exactly where your photo appears: left, right, center, background, or split-screen layout.",
-                gradient: "from-green-600 to-teal-600",
-              },
-              {
-                icon: Users,
-                title: "Audience Targeting",
-                description:
-                  "Tailored designs for different age groups and video types (gaming, tutorials, vlogs, reviews).",
-                gradient: "from-purple-600 to-indigo-600",
-              },
-              {
-                icon: Eye,
-                title: "Mood & Style Control",
-                description:
-                  "6 different moods from exciting to minimalist, ensuring your thumbnail matches your content vibe.",
-                gradient: "from-orange-600 to-red-600",
-              },
-              {
-                icon: TrendingUp,
-                title: "ZIP Downloads",
-                description:
-                  "Download individual thumbnails or get all formats in a convenient ZIP file for easy sharing.",
-                gradient: "from-cyan-600 to-blue-600",
-              },
-            ].map((feature, index) => (
-              <div
-                key={index}
-                className="group bg-card backdrop-blur-sm p-8 rounded-2xl shadow-2xl border border-border hover:border-purple-500/30 transition-all duration-500 hover:shadow-purple-500/20 transform hover:scale-105"
-                style={{
-                  animation: `fadeInUp 0.6s ease-out ${index * 0.2}s both`,
-                }}
-              >
-                <div
-                  className={`bg-gradient-to-r ${feature.gradient} rounded-xl p-4 w-fit mb-6 group-hover:scale-110 transition-transform duration-300`}
-                >
-                  <feature.icon className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="text-xl font-semibold mb-4 group-hover:text-purple-300 transition-colors">
-                  {feature.title}
-                </h3>
-                <p className="text-muted-foreground group-hover:text-foreground transition-colors">
-                  {feature.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Section */}
-      <section className="py-20 relative">
-        <div className="absolute inset-0 bg-gradient-to-r from-purple-900/10 to-blue-900/10"></div>
-        <div className="mx-auto max-w-7xl px-6 lg:px-8 relative">
-          <div className="text-center">
-            <h2 className="text-4xl font-bold tracking-tight sm:text-5xl mb-16">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">
-                Trusted by creators worldwide
-              </span>
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-              {[
-                { number: "50K+", label: "YouTube Thumbnails" },
-                { number: "2.5x", label: "Average CTR Boost" },
-                { number: "Both", label: "Horizontal + Vertical" },
-                { number: "10s", label: "Generation Time" },
-              ].map((stat, index) => (
-                <div
-                  key={index}
-                  className="group bg-card backdrop-blur-sm p-8 rounded-2xl border border-border hover:border-purple-500/30 transition-all duration-500"
+          {/* CTA buttons */}
+          <div className="flex flex-wrap justify-center gap-4 mb-10">
+            {isSignedIn ? (
+              <Link href="/dashboard">
+                <Button
+                  className="group shadow-xl rounded-xl font-semibold text-base px-8 py-6 transition-all duration-300 hover:scale-105"
                   style={{
-                    animation: `fadeInUp 0.6s ease-out ${index * 0.1}s both`,
+                    background: `linear-gradient(to right, ${GOLD}, ${DEEP})`,
+                    color: DARK,
+                    boxShadow: `0 20px 40px ${ORANGE}/30`,
                   }}
                 >
-                  <div className="text-5xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400 group-hover:scale-110 transition-transform duration-300">
-                    {stat.number}
-                  </div>
-                  <div className="text-muted-foreground group-hover:text-foreground transition-colors">
-                    {stat.label}
-                  </div>
+                  Go to Dashboard <ArrowRight className="size-5 ml-2 transition-transform group-hover:translate-x-1" />
+                </Button>
+              </Link>
+            ) : (
+              <SignUpButton>
+                <Button
+                  className="group shadow-xl rounded-xl font-semibold text-base px-8 py-6 transition-all duration-300 hover:scale-105"
+                  style={{
+                    background: `linear-gradient(to right, ${GOLD}, ${DEEP})`,
+                    color: DARK,
+                    boxShadow: `0 20px 40px ${ORANGE}/30`,
+                  }}
+                >
+                  Start Creating Free <ArrowRight className="size-5 ml-2 transition-transform group-hover:translate-x-1" />
+                </Button>
+              </SignUpButton>
+            )}
+            <Button
+              variant="outline"
+              className="rounded-xl backdrop-blur text-base px-8 py-6 transition-colors"
+              style={{
+                background: `${SURFACE}/40`,
+                border: `1px solid ${GOLD}/20`,
+                color: "#f5f5f5",
+              }}
+            >
+              <Play className="size-5 mr-2" style={{ color: GOLD }} />
+              Watch Demo
+            </Button>
+          </div>
+
+          {/* Trust badges */}
+          <div className="flex flex-wrap justify-center gap-3 text-sm" style={{ color: MUTED }}>
+            {[
+              { icon: Star,     label: "Free to start",         color: GOLD   },
+              { icon: Zap,      label: "10-second generation",  color: AMBER  },
+              { icon: Download, label: "HD downloads",          color: DEEP   },
+            ].map(({ icon: Icon, label, color }) => (
+              <div
+                key={label}
+                className="flex items-center gap-2 rounded-full px-4 py-2 backdrop-blur"
+                style={{ background: `${SURFACE}/50`, border: `1px solid ${GOLD}/12` }}
+              >
+                <Icon className="size-4" style={{ color }} />
+                {label}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════ HERO SHOWCASE GRID ══════════ */}
+      <section className="relative max-w-7xl mx-auto px-6 lg:px-8 pb-16">
+        <div className="relative max-w-5xl mx-auto">
+          <div
+            className="blur-2xl rounded-3xl absolute -inset-4"
+            style={{ background: `linear-gradient(to right, ${GOLD}/30, ${AMBER}/30, ${DEEP}/30)` }}
+          />
+          <div
+            className="relative grid grid-cols-3 shadow-2xl backdrop-blur rounded-3xl p-4 gap-4"
+            style={{ background: `${SURFACE}/70`, border: `1px solid ${GOLD}/12` }}
+          >
+            <div className="col-span-2 relative rounded-2xl overflow-hidden group">
+              <img
+                src="https://images.unsplash.com/photo-1726409724841-016b6f4f8b1b?w=800&q=80"
+                alt="Gaming thumbnail"
+                className="aspect-video object-cover w-full transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+              <div className="absolute left-4 bottom-4">
+                <span
+                  className="text-xs rounded-full px-3 py-1 font-medium"
+                  style={{ background: `${GOLD}/20`, border: `1px solid ${GOLD}/40`, color: "#f5f5f5" }}
+                >
+                  16:9 · Gaming
+                </span>
+                <h3 className="font-bold text-lg mt-2">EPIC Boss Fight Finale</h3>
+              </div>
+              <div
+                className="absolute right-4 top-4 text-xs flex items-center gap-1 rounded-full px-3 py-1 backdrop-blur"
+                style={{ background: `${DARK}/70` }}
+              >
+                <Eye className="size-3.5" style={{ color: GOLD }} /> 4.2M
+              </div>
+            </div>
+            <div className="flex flex-col gap-4">
+              {[
+                { src: "https://images.unsplash.com/photo-1642860552637-8164f7777edf?w=400&q=80", label: "Tech Review" },
+                { src: "https://images.unsplash.com/photo-1530789253388-582c481c54b0?w=400&q=80", label: "Travel Vlog" },
+              ].map(({ src, label }) => (
+                <div key={label} className="relative rounded-2xl flex-1 overflow-hidden group">
+                  <img src={src} alt={label} className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                  <span
+                    className="absolute left-3 bottom-3 text-[10px] rounded-full px-2.5 py-1 backdrop-blur"
+                    style={{ background: `${DARK}/70` }}
+                  >
+                    {label}
+                  </span>
                 </div>
               ))}
             </div>
@@ -413,49 +228,263 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 relative">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="text-center bg-card backdrop-blur-sm p-16 rounded-3xl border border-border shadow-2xl">
-            <h2 className="text-4xl font-bold tracking-tight sm:text-5xl mb-6">
-              Ready to create
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">
-                amazing thumbnails?
+      {/* ══════════ TRUSTED BY ══════════ */}
+      <section
+        className="border-y py-8"
+        style={{ background: `${SURFACE}/30`, borderColor: `${GOLD}/10` }}
+      >
+        <div className="max-w-7xl mx-auto px-6 flex flex-wrap justify-center items-center gap-x-12 gap-y-4 text-sm" style={{ color: MUTED }}>
+          <span className="font-medium uppercase tracking-widest" style={{ color: "rgba(245,245,245,0.7)" }}>
+            Trusted by 50,000+ creators
+          </span>
+          {[
+            { icon: Sparkles,    label: "YouTube", color: GOLD  },
+            { icon: Play,        label: "Reels",   color: AMBER },
+            { icon: Layers,      label: "Twitch",  color: DEEP  },
+            { icon: Clapperboard,label: "Shorts",  color: GOLD  },
+          ].map(({ icon: Icon, label, color }) => (
+            <div key={label} className="flex items-center gap-2">
+              <Icon className="size-5" style={{ color }} /> {label}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ══════════ FEATURES ══════════ */}
+      <section id="features" className="max-w-7xl mx-auto px-6 lg:px-8 py-24">
+        <div className="max-w-2xl text-center mx-auto mb-16">
+          <span className="font-semibold uppercase text-sm tracking-widest" style={{ color: GOLD }}>
+            Features
+          </span>
+          <h2 className="font-bold text-4xl tracking-tight mt-3">
+            Everything you need to{" "}
+            <span
+              className="text-transparent bg-clip-text"
+              style={{ backgroundImage: `linear-gradient(to right, ${GOLD}, ${DEEP})` }}
+            >
+              create amazing thumbnails
+            </span>
+          </h2>
+          <p className="text-lg mt-4" style={{ color: MUTED }}>
+            Powerful AI technology meets intuitive design tools.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {features.map(({ icon: Icon, title, desc }, i) => (
+            <div
+              key={i}
+              className="group rounded-2xl p-6 transition-all duration-500 hover:scale-[1.02]"
+              style={{
+                background: SURFACE,
+                border: `1px solid ${GOLD}/10`,
+              }}
+            >
+              <div
+                className="grid size-12 rounded-xl justify-items-center items-center mb-4 transition-transform duration-300 group-hover:scale-110"
+                style={{ background: `linear-gradient(135deg, ${GOLD}, ${DEEP})` }}
+              >
+                <Icon className="size-6" style={{ color: DARK }} />
+              </div>
+              <h3 className="font-semibold text-lg mb-2">{title}</h3>
+              <p className="text-sm leading-6" style={{ color: MUTED }}>{desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ══════════ SHOWCASE ══════════ */}
+      <section id="showcase" className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+        <div className="max-w-2xl text-center mx-auto mb-12">
+          <span className="font-semibold uppercase text-sm tracking-widest" style={{ color: GOLD }}>
+            Showcase
+          </span>
+          <h2 className="font-bold text-4xl tracking-tight mt-3">AI-generated examples</h2>
+          <p className="text-lg mt-4" style={{ color: MUTED }}>See what our AI can create for your content.</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {exampleThumbnails.map((thumb, index) => (
+            <div
+              key={thumb.id}
+              className="group relative rounded-2xl overflow-hidden shadow-2xl border transition-all duration-500 hover:scale-[1.03]"
+              style={{
+                background: SURFACE,
+                borderColor: `${GOLD}/10`,
+                animation: `fadeInUp 0.6s ease-out ${index * 0.1}s both`,
+              }}
+            >
+              <div className="relative aspect-video overflow-hidden">
+                <Image
+                  src={thumb.image}
+                  alt={thumb.title}
+                  fill
+                  className="object-cover transition-transform duration-500 group-hover:scale-110"
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center"
+                  style={{ background: `linear-gradient(to top, ${GOLD}/20, ${DEEP}/20)` }}
+                >
+                  <div className="bg-white/20 backdrop-blur-sm rounded-full p-4 scale-90 group-hover:scale-100 transition-transform duration-300">
+                    <Eye className="size-6 text-white" />
+                  </div>
+                </div>
+              </div>
+              <div className="p-4">
+                <p className="font-semibold text-sm">{thumb.title}</p>
+                <p className="text-xs mt-1" style={{ color: MUTED }}>{thumb.category}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* vertical format card */}
+        <div className="mt-12 text-center">
+          <h3 className="text-2xl font-bold mb-8">
+            <span
+              className="text-transparent bg-clip-text"
+              style={{ backgroundImage: `linear-gradient(to right, ${GOLD}, ${DEEP})` }}
+            >
+              Featured Vertical Formats
+            </span>
+          </h3>
+          <div className="flex justify-center gap-8 flex-wrap">
+            <div
+              className="group relative rounded-2xl overflow-hidden shadow-2xl border max-w-xs w-full transition-all duration-500 hover:scale-[1.03]"
+              style={{ background: SURFACE, borderColor: `${GOLD}/10` }}
+            >
+              <div className="relative w-full" style={{ aspectRatio: "9/16" }}>
+                <Image
+                  src="/thumbnails/thumb7.png"
+                  alt="Education Tutorial"
+                  fill
+                  className="object-cover transition-transform duration-500 group-hover:scale-110"
+                  sizes="280px"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center"
+                  style={{ background: `linear-gradient(to top, ${GOLD}/20, ${DEEP}/20)` }}
+                >
+                  <div className="bg-white/20 backdrop-blur-sm rounded-full p-4">
+                    <Eye className="size-6 text-white" />
+                  </div>
+                </div>
+              </div>
+              <div className="p-4">
+                <p className="font-semibold text-sm">Education Tutorial</p>
+                <span
+                  className="text-xs rounded-full px-2.5 py-1 mt-1 inline-block"
+                  style={{ background: `${DEEP}/20`, border: `1px solid ${DEEP}/40`, color: "#f5f5f5" }}
+                >
+                  9:16 Format
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════ STATS ══════════ */}
+      <section className="max-w-7xl mx-auto px-6 lg:px-8 py-16">
+        <div
+          className="relative rounded-3xl p-12 overflow-hidden"
+          style={{ background: SURFACE, border: `1px solid ${GOLD}/12` }}
+        >
+          <div
+            className="pointer-events-none size-72 blur-3xl rounded-full absolute -right-20 -top-20"
+            style={{ background: `${GOLD}/15` }}
+          />
+          <div className="relative grid grid-cols-2 md:grid-cols-4 text-center gap-8">
+            {stats.map(({ number, label }) => (
+              <div key={label} className="group">
+                <div
+                  className="font-bold text-5xl text-transparent bg-clip-text"
+                  style={{ backgroundImage: `linear-gradient(to right, ${GOLD}, ${DEEP})` }}
+                >
+                  {number}
+                </div>
+                <p className="text-sm mt-2" style={{ color: MUTED }}>{label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════ CTA ══════════ */}
+      <section id="pricing" className="max-w-7xl mx-auto px-6 lg:px-8 pt-8 pb-24">
+        <div
+          className="relative text-center rounded-3xl p-16 overflow-hidden"
+          style={{
+            background: `linear-gradient(135deg, ${GOLD}/15, ${SURFACE}, ${DEEP}/15)`,
+            border: `1px solid ${GOLD}/30`,
+          }}
+        >
+          <div className="pointer-events-none absolute inset-0"
+            style={{ background: `repeating-linear-gradient(to right, ${GOLD}/4 0, ${GOLD}/4 1px, transparent 1px, transparent 40px), repeating-linear-gradient(to bottom, ${GOLD}/4 0, ${GOLD}/4 1px, transparent 1px, transparent 40px)` }}
+          />
+          <div className="relative">
+            <div
+              className="grid size-14 rounded-2xl mx-auto mb-6 justify-items-center items-center shadow-xl"
+              style={{
+                background: `linear-gradient(135deg, ${GOLD}, ${DEEP})`,
+                boxShadow: `0 20px 40px ${ORANGE}/40`,
+              }}
+            >
+              <Rocket className="size-7" style={{ color: DARK }} />
+            </div>
+            <h2 className="font-bold text-4xl tracking-tight">
+              Ready to create{" "}
+              <span
+                className="block text-transparent bg-clip-text"
+                style={{ backgroundImage: `linear-gradient(to right, ${GOLD}, ${DEEP})` }}
+              >
+                scroll-stopping thumbnails?
               </span>
             </h2>
-            <p className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto">
-              Join thousands of content creators who are already using our
-              AI-powered thumbnail generator to boost their engagement and grow
-              their audience.
+            <p className="max-w-xl text-lg mx-auto mt-4" style={{ color: MUTED }}>
+              Join thousands of creators using VibeThumb to boost engagement and grow
+              their audience — start completely free.
             </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-wrap justify-center gap-4 mt-8">
               {isSignedIn ? (
                 <Link href="/dashboard">
                   <Button
-                    size="lg"
-                    className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-4 text-lg rounded-xl shadow-2xl hover:shadow-purple-500/25 transform hover:scale-105 transition-all duration-300"
+                    className="group shadow-xl rounded-xl font-semibold text-base px-8 py-6 transition-all duration-300 hover:scale-105"
+                    style={{
+                      background: `linear-gradient(to right, ${GOLD}, ${DEEP})`,
+                      color: DARK,
+                      boxShadow: `0 20px 40px ${ORANGE}/30`,
+                    }}
                   >
-                    Go to Dashboard
-                    <ArrowRight className="ml-2 h-5 w-5" />
+                    Go to Dashboard <ArrowRight className="size-5 ml-2" />
                   </Button>
                 </Link>
               ) : (
                 <Link href="/sign-up">
                   <Button
-                    size="lg"
-                    className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-4 text-lg rounded-xl shadow-2xl hover:shadow-purple-500/25 transform hover:scale-105 transition-all duration-300"
+                    className="group shadow-xl rounded-xl font-semibold text-base px-8 py-6 transition-all duration-300 hover:scale-105"
+                    style={{
+                      background: `linear-gradient(to right, ${GOLD}, ${DEEP})`,
+                      color: DARK,
+                      boxShadow: `0 20px 40px ${ORANGE}/30`,
+                    }}
                   >
-                    Get Started for Free
-                    <ArrowRight className="ml-2 h-5 w-5" />
+                    Get Started for Free <ArrowRight className="size-5 ml-2" />
                   </Button>
                 </Link>
               )}
               <Link href="/pricing">
                 <Button
                   variant="outline"
-                  size="lg"
-                  className="border-border text-muted-foreground hover:bg-muted hover:text-foreground px-8 py-4 text-lg rounded-xl backdrop-blur-sm"
+                  className="rounded-xl backdrop-blur text-base px-8 py-6"
+                  style={{
+                    background: `${SURFACE}/40`,
+                    border: `1px solid ${GOLD}/20`,
+                    color: "#f5f5f5",
+                  }}
                 >
                   View Pricing
                 </Button>
@@ -465,104 +494,67 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-card border-t border-border py-16">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
+      {/* ══════════ FOOTER ══════════ */}
+      <footer style={{ background: SURFACE, borderTop: `1px solid ${GOLD}/10` }}>
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="col-span-1 md:col-span-2">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-3 rounded-xl">
-                  <Sparkles className="h-6 w-6" />
+              <div className="flex items-center gap-3 mb-4">
+                <div
+                  className="grid size-9 rounded-xl justify-items-center items-center"
+                  style={{ background: `linear-gradient(135deg, ${GOLD}, ${DEEP})` }}
+                >
+                  <Sparkles className="size-5" style={{ color: DARK }} />
                 </div>
-                <span className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">
-                  ThumbnailAI
+                <span className="font-bold text-lg">
+                  Vibe
+                  <span
+                    className="text-transparent bg-clip-text"
+                    style={{ backgroundImage: `linear-gradient(to right, ${GOLD}, ${DEEP})` }}
+                  >
+                    Thumb
+                  </span>
                 </span>
               </div>
-              <p className="text-muted-foreground max-w-md">
-                The fastest way to create professional thumbnails for your
-                content. Powered by advanced AI technology.
+              <p className="max-w-sm text-sm leading-6" style={{ color: MUTED }}>
+                The fastest way to create professional, click-worthy thumbnails for your
+                content. Powered by advanced AI.
               </p>
             </div>
 
-            <div>
-              <h3 className="font-semibold mb-4 text-foreground">Product</h3>
-              <ul className="space-y-2 text-muted-foreground">
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-purple-400 transition-colors"
-                  >
-                    Features
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-purple-400 transition-colors"
-                  >
-                    Pricing
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-purple-400 transition-colors"
-                  >
-                    API
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-purple-400 transition-colors"
-                  >
-                    Templates
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="font-semibold mb-4 text-foreground">Support</h3>
-              <ul className="space-y-2 text-muted-foreground">
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-purple-400 transition-colors"
-                  >
-                    Help Center
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-purple-400 transition-colors"
-                  >
-                    Contact
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-purple-400 transition-colors"
-                  >
-                    Privacy
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    className="hover:text-purple-400 transition-colors"
-                  >
-                    Terms
-                  </a>
-                </li>
-              </ul>
-            </div>
+            {[
+              {
+                heading: "Product",
+                links: ["Features", "Pricing", "API", "Templates"],
+              },
+              {
+                heading: "Support",
+                links: ["Help Center", "Contact", "Privacy", "Terms"],
+              },
+            ].map(({ heading, links }) => (
+              <div key={heading}>
+                <h3 className="font-semibold text-sm mb-4">{heading}</h3>
+                <ul className="space-y-2 text-sm" style={{ color: MUTED }}>
+                  {links.map((l) => (
+                    <li key={l}>
+                      <a
+                        href="#"
+                        className="transition-colors hover:text-[oklch(0.879_0.169_91.605)]"
+                      >
+                        {l}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
 
-          <div className="border-t border-border mt-12 pt-8 text-center text-muted-foreground">
-            <p>&copy; 2025 ThumbnailAI. All rights reserved.</p>
+          <div
+            className="text-center text-sm mt-10 pt-6 border-t"
+            style={{ color: MUTED, borderColor: `${GOLD}/10` }}
+          >
+            © 2025 VibeThumb. All rights reserved.
           </div>
         </div>
       </footer>

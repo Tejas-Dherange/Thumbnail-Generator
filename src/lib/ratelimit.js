@@ -1,14 +1,51 @@
 /**
  * Rate Limiting Configuration
- * Uses Upstash Rate Limit for API protection
+ * Uses Upstash Rate Limit for production, simple in-memory for local dev
  */
 
 import { Ratelimit } from '@upstash/ratelimit';
 import redis from './redis';
+import Redis from 'ioredis';
+
+const isProduction = process.env.NODE_ENV === 'production';
+const isVercel = !!process.env.VERCEL;
+const useUpstash = (isProduction || isVercel) && process.env.UPSTASH_REDIS_REST_URL;
+
+// Simple in-memory rate limiter for local development
+class SimpleRateLimiter {
+  constructor(maxRequests, windowMs) {
+    this.maxRequests = maxRequests; // Renamed to avoid shadowing limit() method
+    this.windowMs = windowMs;
+    this.requests = new Map();
+  }
+
+  async limit(identifier) {
+    const now = Date.now();
+    const userRequests = this.requests.get(identifier) || [];
+    
+    // Remove old requests outside the window
+    const windowStart = now - this.windowMs;
+    const recentRequests = userRequests.filter(time => time > windowStart);
+    
+    const success = recentRequests.length < this.maxRequests;
+    
+    if (success) {
+      recentRequests.push(now);
+      this.requests.set(identifier, recentRequests);
+    }
+    
+    return {
+      success,
+      limit: this.maxRequests,
+      remaining: Math.max(0, this.maxRequests - recentRequests.length - (success ? 1 : 0)),
+      reset: now + this.windowMs,
+    };
+  }
+}
 
 // Rate limiters for different endpoints
-export const rateLimiters = {
-  // AI Generation endpoints - 10 requests per 10 seconds per user
+export const rateLimiters = useUpstash ? {
+  // Production: Use Upstash Rate Limit
   aiGeneration: new Ratelimit({
     redis,
     limiter: Ratelimit.slidingWindow(10, '10 s'),
@@ -16,7 +53,6 @@ export const rateLimiters = {
     prefix: 'ratelimit:ai',
   }),
 
-  // Payment endpoints - 5 requests per minute per user
   payment: new Ratelimit({
     redis,
     limiter: Ratelimit.slidingWindow(5, '1 m'),
@@ -24,7 +60,6 @@ export const rateLimiters = {
     prefix: 'ratelimit:payment',
   }),
 
-  // General API endpoints - 100 requests per minute per user
   general: new Ratelimit({
     redis,
     limiter: Ratelimit.slidingWindow(100, '1 m'),
@@ -32,13 +67,18 @@ export const rateLimiters = {
     prefix: 'ratelimit:general',
   }),
 
-  // Free tier daily limit - 50 requests per day
   freeDaily: new Ratelimit({
     redis,
     limiter: Ratelimit.fixedWindow(50, '24 h'),
     analytics: true,
     prefix: 'ratelimit:free-daily',
   }),
+} : {
+  // Local Development: Use simple in-memory limiter
+  aiGeneration: new SimpleRateLimiter(10, 10000), // 10 req per 10s
+  payment: new SimpleRateLimiter(5, 60000), // 5 req per minute
+  general: new SimpleRateLimiter(100, 60000), // 100 req per minute
+  freeDaily: new SimpleRateLimiter(50, 24 * 60 * 60 * 1000), // 50 per day
 };
 
 /**
@@ -54,6 +94,20 @@ export async function checkRateLimit(identifier, type = 'general') {
     throw new Error(`Invalid rate limit type: ${type}`);
   }
 
+  // Debug: Check if limiter has the limit method
+  if (typeof limiter.limit !== 'function') {
+    console.error('Rate limiter error:', {
+      type,
+      limiter,
+      hasLimit: !!limiter.limit,
+      limitType: typeof limiter.limit,
+      useUpstash,
+      isProduction,
+      isVercel,
+    });
+    throw new Error(`Rate limiter for type "${type}" does not have a limit() method`);
+  }
+
   const { success, limit, remaining, reset } = await limiter.limit(identifier);
 
   return {
@@ -66,22 +120,29 @@ export async function checkRateLimit(identifier, type = 'general') {
 
 /**
  * Middleware helper to enforce rate limiting
- * Returns null if allowed, or NextResponse with 429 error
+ * Returns null if allowed, or error object if rate limited
  */
 export async function enforceRateLimit(identifier, type = 'general') {
-  const { success, limit, remaining, reset } = await checkRateLimit(identifier, type);
+  try {
+    const { success, limit, remaining, reset } = await checkRateLimit(identifier, type);
 
-  if (!success) {
-    return {
-      error: 'Rate limit exceeded',
-      limit,
-      remaining: 0,
-      reset: new Date(reset).toISOString(),
-      retryAfter: Math.ceil((reset - Date.now()) / 1000),
-    };
+    if (!success) {
+      return {
+        error: 'Rate limit exceeded',
+        limit,
+        remaining: 0,
+        reset: new Date(reset).toISOString(),
+        retryAfter: Math.ceil((reset - Date.now()) / 1000),
+      };
+    }
+
+    return null; // Allowed
+  } catch (error) {
+    console.error('Rate limit check failed:', error);
+    // On error, allow the request (fail open for better UX)
+    return null;
   }
-
-  return null; // Allowed
 }
 
 export default rateLimiters;
+

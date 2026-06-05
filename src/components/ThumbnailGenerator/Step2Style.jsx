@@ -3,130 +3,110 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Palette, ArrowRight, ArrowLeft } from "lucide-react";
 
-const Step2Style = ({ 
-  style, 
-  setStyle, 
-  onNext, 
-  onPrev 
-}) => {
-  const styles = [
-    {
-      id: "enhanced",
-      name: "Enhanced",
-      description: "Professional & vibrant",
-      icon: "✨",
-      color: "from-purple-500 to-pink-500",
-      preview: "Enhanced look with professional styling"
-    },
-    {
-      id: "gaming",
-      name: "Gaming",
-      description: "Bold & energetic",
-      icon: "🎮",
-      color: "from-green-500 to-blue-500",
-      preview: "High-energy gaming aesthetic"
-    },
-    {
-      id: "tech",
-      name: "Tech",
-      description: "Modern & sleek",
-      icon: "💻",
-      color: "from-blue-500 to-cyan-500",
-      preview: "Clean, modern technology theme"
-    },
-    {
-      id: "food",
-      name: "Food",
-      description: "Appetizing & vibrant",
-      icon: "🍕",
-      color: "from-orange-500 to-red-500",
-      preview: "Warm, appetizing food styling"
-    },
-    {
-      id: "lifestyle",
-      name: "Lifestyle",
-      description: "Natural & relatable",
-      icon: "🌟",
-      color: "from-pink-500 to-yellow-500",
-      preview: "Lifestyle and personal content"
-    },
-    {
-      id: "business",
-      name: "Business",
-      description: "Professional & trustworthy",
-      icon: "💼",
-      color: "from-gray-500 to-blue-600",
-      preview: "Corporate and business-focused"
+const GOLD  = "oklch(0.879 0.169 91.605)";
+const AMBER = "oklch(0.828 0.189 84.429)";
+const DEEP  = "oklch(0.681 0.162 75.834)";
+const DARK  = "#0a0805";
+const SURF  = "oklch(0.205 0 0)";
+
+const styles = [
+  { id: "enhanced",  name: "Enhanced",  description: "Professional & vibrant",    icon: "✨", gradient: "from-amber-400 to-orange-500"   },
+  { id: "gaming",    name: "Gaming",    description: "Bold & energetic",           icon: "🎮", gradient: "from-emerald-500 to-cyan-500"  },
+  { id: "tech",      name: "Tech",      description: "Modern & sleek",             icon: "💻", gradient: "from-sky-500 to-indigo-500"    },
+  { id: "food",      name: "Food",      description: "Appetizing & vibrant",       icon: "🍕", gradient: "from-orange-400 to-red-500"    },
+  { id: "lifestyle", name: "Lifestyle", description: "Natural & relatable",        icon: "🌟", gradient: "from-pink-400 to-yellow-400"   },
+  { id: "business",  name: "Business",  description: "Professional & trustworthy", icon: "💼", gradient: "from-slate-500 to-blue-600"   },
+];
+
+const NavBtn = ({ onClick, children, disabled, primary }) => (
+  <Button
+    onClick={onClick}
+    disabled={disabled}
+    className="px-6 py-3 rounded-xl font-medium transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+    style={
+      primary
+        ? {
+            background: `linear-gradient(to right, ${GOLD}, ${DEEP})`,
+            color: DARK,
+            boxShadow: `0 12px 24px ${GOLD}/25`,
+          }
+        : {
+            background: "transparent",
+            border: `1px solid oklch(0.35 0 0)`,
+            color: "#a1a1a1",
+          }
     }
-  ];
+  >
+    {children}
+  </Button>
+);
 
-  return (
-    <div className="w-full max-w-4xl mx-auto">
-      <div className="text-center mb-8">
-        <h2 className="text-2xl md:text-3xl font-bold mb-3">
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">
-            Choose Your Style
-          </span>
-        </h2>
-        <p className="text-gray-400 text-sm md:text-base">
-          Select a style that matches your content and audience
-        </p>
-      </div>
+const Step2Style = ({ style, setStyle, onNext, onPrev }) => (
+  <div className="w-full max-w-4xl mx-auto">
+    <div className="text-center mb-8">
+      <h2 className="text-2xl md:text-3xl font-bold mb-3">
+        <span
+          className="text-transparent bg-clip-text"
+          style={{ backgroundImage: `linear-gradient(to right, ${GOLD}, ${DEEP})` }}
+        >
+          Choose Your Style
+        </span>
+      </h2>
+      <p className="text-sm md:text-base" style={{ color: "#a1a1a1" }}>
+        Select a style that matches your content and audience
+      </p>
+    </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        {styles.map((styleOption) => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+      {styles.map((s) => {
+        const active = style === s.id;
+        return (
           <div
-            key={styleOption.id}
-            onClick={() => setStyle(styleOption.id)}
-            className={`relative p-6 rounded-xl border-2 cursor-pointer transition-all duration-300 hover:scale-105 ${
-              style === styleOption.id
-                ? "border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/20"
-                : "border-gray-600 hover:border-gray-500 bg-card/50"
-            }`}
+            key={s.id}
+            onClick={() => setStyle(s.id)}
+            className="relative p-6 rounded-xl border-2 cursor-pointer transition-all duration-300 hover:scale-[1.03]"
+            style={
+              active
+                ? {
+                    borderColor: GOLD,
+                    background: `${GOLD}/10`,
+                    boxShadow: `0 8px 24px ${GOLD}/20`,
+                  }
+                : {
+                    borderColor: "oklch(0.35 0 0)",
+                    background: SURF,
+                  }
+            }
           >
-            {/* Selected Indicator */}
-            {style === styleOption.id && (
-              <div className="absolute top-3 right-3 w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-xs">✓</span>
+            {active && (
+              <div
+                className="absolute top-3 right-3 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style={{ background: GOLD, color: DARK }}
+              >
+                ✓
               </div>
             )}
-
-            {/* Style Preview */}
-            <div className={`w-full h-24 rounded-lg bg-gradient-to-r ${styleOption.color} mb-4 flex items-center justify-center`}>
-              <span className="text-2xl">{styleOption.icon}</span>
+            <div className={`w-full h-24 rounded-lg bg-gradient-to-r ${s.gradient} mb-4 flex items-center justify-center`}>
+              <span className="text-2xl">{s.icon}</span>
             </div>
-
-            {/* Style Info */}
-            <div className="space-y-2">
-              <h3 className="font-semibold text-lg text-foreground">{styleOption.name}</h3>
-              <p className="text-sm text-gray-400">{styleOption.description}</p>
-              <p className="text-xs text-gray-500">{styleOption.preview}</p>
+            <div className="space-y-1">
+              <h3 className="font-semibold text-lg text-neutral-50">{s.name}</h3>
+              <p className="text-sm" style={{ color: "#a1a1a1" }}>{s.description}</p>
             </div>
           </div>
-        ))}
-      </div>
-
-      {/* Navigation Buttons */}
-      <div className="flex justify-between items-center">
-        <Button
-          onClick={onPrev}
-          variant="outline"
-          className="border-gray-600 text-gray-300 hover:bg-gray-700 px-6 py-3 rounded-xl"
-        >
-          <ArrowLeft className="h-5 w-5 mr-2" />
-          Previous
-        </Button>
-
-        <Button
-          onClick={onNext}
-          className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-3 rounded-xl text-lg font-medium shadow-lg hover:shadow-purple-500/25 transition-all duration-300"
-        >
-          Next Step
-          <ArrowRight className="h-5 w-5 ml-2" />
-        </Button>
-      </div>
+        );
+      })}
     </div>
-  );
-};
+
+    <div className="flex justify-between items-center">
+      <NavBtn onClick={onPrev}>
+        <ArrowLeft className="h-5 w-5 mr-2" /> Previous
+      </NavBtn>
+      <NavBtn onClick={onNext} primary>
+        Next Step <ArrowRight className="h-5 w-5 ml-2" />
+      </NavBtn>
+    </div>
+  </div>
+);
 
 export default Step2Style;

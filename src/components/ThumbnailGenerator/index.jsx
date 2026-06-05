@@ -283,16 +283,19 @@ const ThumbnailGenerator = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen" style={{ background: "#0a0805" }}>
       <div className="container mx-auto px-4 py-8 pt-20">
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl md:text-4xl font-bold mb-4">
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">
+            <span
+              className="text-transparent bg-clip-text"
+              style={{ backgroundImage: "linear-gradient(to right, oklch(0.879 0.169 91.605), oklch(0.681 0.162 75.834))" }}
+            >
               AI Thumbnail Generator
             </span>
           </h1>
-          <p className="text-gray-400 text-sm md:text-base">
+          <p className="text-sm md:text-base" style={{ color: "#a1a1a1" }}>
             Welcome back, {user?.firstName || "Creator"}! Create stunning thumbnails in 5 easy steps.
           </p>
         </div>
@@ -306,13 +309,13 @@ const ThumbnailGenerator = () => {
 
         {/* Error/Success Messages */}
         {error && (
-          <div className="max-w-4xl mx-auto mb-6 p-4 bg-red-500/20 border border-red-500/30 rounded-lg text-red-300 text-center">
+          <div className="max-w-4xl mx-auto mb-6 p-4 rounded-xl text-center" style={{ background: "oklch(0.577 0.245 27.325 / 0.15)", border: "1px solid oklch(0.577 0.245 27.325 / 0.4)", color: "#fca5a5" }}>
             {error}
           </div>
         )}
 
         {success && (
-          <div className="max-w-4xl mx-auto mb-6 p-4 bg-green-500/20 border border-green-500/30 rounded-lg text-green-300 text-center">
+          <div className="max-w-4xl mx-auto mb-6 p-4 rounded-xl text-center" style={{ background: "oklch(0.879 0.169 91.605 / 0.1)", border: "1px solid oklch(0.879 0.169 91.605 / 0.35)", color: "oklch(0.879 0.169 91.605)" }}>
             {success}
           </div>
         )}

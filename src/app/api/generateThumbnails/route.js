@@ -1,5 +1,4 @@
 import { GoogleGenAI } from "@google/genai";
-import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
@@ -12,11 +11,6 @@ export const runtime = "nodejs";
 
 // Credit cost per thumbnail generation
 const CREDITS_PER_GENERATION = 30;
-
-// Initialize OpenAI
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
 
 // Preprocess image for specific aspect ratio
 async function preprocessImage(imageBuffer, width, height, format) {
@@ -125,7 +119,11 @@ export async function POST(request) {
     const { text, prompt: customPrompt, image, style, selectedFormats, variantCount } = validatedData;
     const { videoType, mood, targetAudience, callToAction, colorScheme, textPlacement } = validatedData;
 
-    const ai = new GoogleGenAI(process.env.GEMINI_API_KEY);
+    // Initialize Gemini AI instances
+    // Use free agent key for text generation (prompt enhancement)
+    const aiText = new GoogleGenAI(process.env.GEMINI_API_KEY_AGENT);
+    // Use paid key for image generation
+    const aiImage = new GoogleGenAI(process.env.GEMINI_API_KEY);
 
     let base64ImageHorizontal = null;
     let base64ImageVertical = null;
@@ -174,7 +172,8 @@ export async function POST(request) {
           const formatType = format === "youtube" ? "horizontal" : "vertical";
           const enhancedPrompt = await generateEnhancedPrompt(
             customPromptText,
-            formatType
+            formatType,
+            aiText
           );
           enhancedPrompts.push(enhancedPrompt);
           finalPrompts.push(enhancedPrompt);
@@ -253,12 +252,14 @@ export async function POST(request) {
       for (let variant = 1; variant <= variantCount; variant++) {
         try {
           const thumbnail = await generateSingleThumbnail(
-            ai,
+            aiImage,
             prompt,
             base64Image,
             mimeType,
             format,
-            text
+            text,
+            variant,
+            style
           );
 
           if (thumbnail) {
@@ -377,7 +378,7 @@ export async function POST(request) {
 }
 
 // Enhanced prompt generation using OpenAI GPT-4 - Simple custom prompt enhancement
-async function generateEnhancedPrompt(customPrompt, format) {
+async function generateEnhancedPrompt(customPrompt, format, aiText) {
   const formatSpecs =
     format === "vertical"
       ? {
@@ -391,54 +392,30 @@ async function generateEnhancedPrompt(customPrompt, format) {
           description: "horizontal 16:9 YouTube thumbnails",
         };
 
-  const systemPrompt = `
-You are an expert YouTube thumbnail prompt engineer who specializes in enhancing 
-user prompts for AI image generation models.
+  const prompt = `You are an expert YouTube thumbnail prompt engineer. Enhance the following prompt for AI image generation:
 
-Your role:
-- Take the user's custom prompt and enhance it for better AI image generation
-- Keep the user's original intent and ideas intact
-- Add technical details and specifications needed for professional thumbnail creation
-- Optimize for ${formatSpecs.platform} viewing and maximum click-through rate
+Original Prompt: "${customPrompt}"
 
 Enhancement Guidelines:
 1. Preserve the user's core concept and creative vision
-2. Add specific technical details for better AI generation
-3. Include color, lighting, and composition specifications
-4. Ensure the prompt results in ${formatSpecs.dimensions} format
-5. Add professional thumbnail best practices
-6. Make text bold, readable, and attention-grabbing
-7. Optimize for high contrast and visual impact
+2. Add technical details for ${formatSpecs.dimensions} format
+3. Include professional thumbnail best practices (colors, contrast, text)
+4. Optimize for ${formatSpecs.platform} with high visual impact
+5. Make it concise and effective for AI image generation
 
-Output: Enhanced prompt that maintains user intent while adding professional optimization.
-`;
+Provide ONLY the enhanced prompt, nothing else:`;
 
-  const userPrompt = `
-Please enhance this custom prompt for AI thumbnail generation:
-
-Custom Prompt: "${customPrompt}"
-
-Enhancement Requirements:
-- Keep the original idea and concept intact
-- Add technical specifications for ${formatSpecs.dimensions} format
-- Include professional thumbnail optimization (colors, contrast, text treatment)
-- Ensure high visual impact and click-through optimization
-- Add specific details for better AI image generation
-- Maintain the user's creative vision while making it more effective
-
-Enhanced Prompt:`;
-
-  const response = await openai.chat.completions.create({
-    model: "gpt-4.1",
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    max_tokens: 300,
-    temperature: 0.7,
+  const response = await aiText.models.generateContent({
+    model: "gemini-2.5-flash",
+    contents: [{ text: prompt }],
+    generationConfig: {
+      maxOutputTokens: 300,
+      temperature: 0.7,
+    },
   });
 
-  return response.choices[0].message.content.trim();
+  console.log(response.candidates[0].content.parts[0].text.trim());
+  return response.candidates[0].content.parts[0].text.trim();
 }
 
 // Fallback prompt generation if OpenAI fails - ONLY horizontal 16:9
@@ -464,7 +441,7 @@ function generateFallbackPrompts(text, style, hasImage, context) {
 
 // Generate a single thumbnail for specified format
 async function generateSingleThumbnail(
-  ai,
+  aiImage,
   prompt,
   base64Image,
   mimeType,
@@ -496,8 +473,8 @@ async function generateSingleThumbnail(
 
   console.log(promptArray);
 
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash-image-preview",
+  const response = await aiImage.models.generateContent({
+    model: "gemini-3-pro-image-preview",
     contents: promptArray,
     generationConfig: {
       maxOutputTokens: 8192,
